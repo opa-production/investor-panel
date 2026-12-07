@@ -64,8 +64,9 @@
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     money: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
   }
-  ui.empty = (title, text = '', { icon = 'inbox', action = '', small = false } = {}) =>
-    `<div class="empty-state${small ? ' small' : ''}"><span class="empty-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon] || EMPTY_ICONS.inbox}</svg></span><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${action ? `<div class="actions">${action}</div>` : ''}</div>`
+  /* An icon and one short line. The longer text and action buttons are accepted but not shown. */
+  ui.empty = (title, text = '', { icon = 'inbox', small = false } = {}) =>
+    `<div class="empty-state${small ? ' small' : ''}"><svg class="i empty-icon" viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon] || EMPTY_ICONS.inbox}</svg><p>${title}</p></div>`
 
   /* A panel's body becomes the loader while the page loads. */
   ui.panel = (title, body, { sub = '', action = '', pad = false } = {}) => `

@@ -77,14 +77,11 @@ td strong { font-weight: 600; }
 .empty { padding: 2.5rem 1.4rem; text-align: center; color: var(--muted); font-size: .875rem; }
 
 /* ---------- Empty state ---------- */
-.empty-state { display: grid; justify-items: center; gap: .35rem; padding: 3rem 1.4rem 3.25rem; text-align: center; }
-.empty-state .empty-icon { width: 3rem; height: 3rem; display: grid; place-items: center; border: 1px solid var(--line); background: var(--sunken); color: var(--muted); margin-bottom: .6rem; }
-.empty-state .empty-icon svg { width: 1.35rem; height: 1.35rem; }
-.empty-state h3 { font-size: .9375rem; font-weight: 600; letter-spacing: -0.01em; }
-.empty-state p { font-size: .8125rem; color: var(--muted); line-height: 1.55; max-width: 26rem; }
-.empty-state .actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: .9rem; }
-.empty-state.small { padding: 1.75rem 1.4rem; }
-.empty-state.small .empty-icon { width: 2.4rem; height: 2.4rem; margin-bottom: .4rem; }
+.empty-state { display: grid; justify-items: center; gap: .6rem; padding: 2.75rem 1.4rem; text-align: center; }
+.empty-state .empty-icon { width: 1.6rem; height: 1.6rem; color: var(--muted); stroke-width: 1.4; }
+.empty-state p { font-size: .84rem; color: var(--muted); }
+.empty-state.small { padding: 1.6rem 1.4rem; }
+.empty-state.small .empty-icon { width: 1.35rem; height: 1.35rem; }
 .col .none { padding: 1rem; font-size: .75rem; color: var(--faint); }
 
 /* ---------- Loader (panel bodies while data loads) ---------- */
