@@ -11,7 +11,7 @@
   const S = A.S
   const { esc } = A.f
 
-  /* Mock only. The backend decides this by looking the email up in admins first, then investors. */
+  /* Until the API is wired: the backend decides this by looking the email up in admins first, then investors. */
   const roleFor = (email) => {
     const e = email.trim().toLowerCase()
     return D.admins.some((a) => a.email === e) || /@ardena\.co\.ke$/.test(e) ? 'admin' : 'investor'
@@ -25,12 +25,12 @@
         <button class="btn btn-primary btn-lg btn-full">Verify and sign in</button>
         <div style="display:flex;justify-content:space-between"><button type="button" class="link" data-action="loginBack">Use a different account</button><button type="button" class="link" data-action="toast" data-msg="A new code is on its way">Resend code</button></div>`
       : `<div><h2>Sign in to Aip</h2><p class="small mt-1">Shareholders, note holders and Ardena admins</p></div>
-        <div class="field"><label for="em">Email</label><input id="em" class="input" type="email" autocomplete="username" value="${esc(S.loginEmail || 'amina.w@example.com')}" required /></div>
-        <div class="field"><label for="pw">Password</label><input id="pw" class="input" type="password" autocomplete="current-password" value="sample-password" required /></div>
+        <div class="field"><label for="em">Email</label><input id="em" class="input" type="email" autocomplete="username" value="${esc(S.loginEmail || '')}" required /></div>
+        <div class="field"><label for="pw">Password</label><input id="pw" class="input" type="password" autocomplete="current-password" required /></div>
         <button class="btn btn-primary btn-lg btn-full">Continue</button>
         <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><button type="button" class="link" data-action="toast" data-msg="If the account exists, a reset link is on its way">Forgot password</button><span class="small">Admins use their Ardena admin login</span></div>`
 
-    return `<div class="mock"><strong>Mockup.</strong> Sample data only. Any password works. An @ardena.co.ke email opens the admin side, any other email the investor side. Any six digits pass the code step.</div>
+    return `<div class="mock"><strong>Not connected yet.</strong> Sign-in is not wired to the backend: any password and any six digits pass. An @ardena.co.ke email opens the admin side.</div>
     <div class="login">
       <div class="login-brand">
         <div class="brand"><b>Aip</b><span>Ardena investor portal</span></div>
@@ -57,7 +57,10 @@
     if (!/^\d{6}$/.test(c.value)) { c.setCustomValidity('Enter the six digits we sent you.'); c.reportValidity(); c.setCustomValidity(''); return }
     S.role = S.loginRole
     S.step = 'login'
-    try { sessionStorage.setItem('aip-role', S.role) } catch (e) { /* ignore */ }
+    /* The real build takes the user from /aip/auth/verify-otp. */
+    const local = (S.loginEmail || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/(^| )\w/g, (c) => c.toUpperCase())
+    S.user = { name: local || 'Signed in', email: S.loginEmail, aipRole: S.role === 'admin' ? 'Ardena admin' : null }
+    try { sessionStorage.setItem('aip-role', S.role); sessionStorage.setItem('aip-user', JSON.stringify(S.user)) } catch (e) { /* ignore */ }
     location.hash = S.role === 'admin' ? '#/a/dashboard' : '#/i/overview'
     A.render()
   })

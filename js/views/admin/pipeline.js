@@ -2,33 +2,40 @@
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { esc, date } = A.f
-  const { stats, toolbar, field, textarea, drawer, closeDrawer, toast, formDrawer } = A.ui
+  const S = A.S
+  const { esc, date, DASH } = A.f
+  const { stats, toolbar, field, textarea, drawer, closeDrawer, toast, formDrawer, panel, empty } = A.ui
 
   A.page('admin', 'pipeline', {
     title: 'Enquiry pipeline',
     render() {
       const col = (st) => {
         const list = D.enquiries.filter((e) => e.stage === st)
-        return `<div class="col"><h3>${st}<span>${list.length}</span></h3>${list.map((e) => `<div class="card" data-action="enquiry" data-id="${e.id}" tabindex="0" role="button"><div class="t">${e.name}</div><div class="s">${e.category} &middot; ${e.interest}</div><div class="s">${e.range}</div><div class="f"><span>${e.owner}</span><span>${date(e.date)}</span></div></div>`).join('')}</div>`
+        return `<div class="col"><h3>${st}<span>${list.length}</span></h3>${list.map((e) => `<div class="card" data-action="enquiry" data-id="${e.id}" tabindex="0" role="button"><div class="t">${e.name}</div><div class="s">${e.category} &middot; ${e.interest}</div><div class="s">${e.range}</div><div class="f"><span>${e.owner}</span><span>${date(e.date)}</span></div></div>`).join('') || '<p class="none">None</p>'}</div>`
       }
       const open = D.enquiries.filter((e) => !['Funds received', 'Declined'].includes(e.stage))
       const funded = D.enquiries.filter((e) => e.stage === 'Funds received').length
-      const age = Math.round(open.reduce((a, e) => a - A.f.daysTo(e.date), 0) / (open.length || 1))
-      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export</button><button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>') +
+      const age = open.length ? Math.round(open.reduce((a, e) => a - A.f.daysTo(e.date), 0) / open.length) : null
+      const board = S.loading
+        ? panel('Enquiries', '')
+        : D.enquiries.length
+          ? `<div class="board">${D.stages.map(col).join('')}</div>`
+          : `<section class="panel">${empty('No enquiries yet', 'Interest from the Early Partners form on the website lands here. You can also add enquiries received by phone or email.', { icon: 'people', action: '<button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>' })}</section>`
+      return toolbar(`${D.enquiries.length ? '<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export</button>' : ''}<button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>`) +
         stats([
           ['Open enquiries', String(open.length), 'Not yet funded or declined'],
           ['New, unassigned', String(D.enquiries.filter((e) => e.stage === 'New').length), 'Reply within 2 business days'],
-          ['Funds received', String(funded), `${Math.round((funded / D.enquiries.length) * 100)}% of all enquiries`],
-          ['Average age', age + ' days', 'Of open enquiries'],
+          ['Funds received', String(funded), D.enquiries.length ? `${Math.round((funded / D.enquiries.length) * 100)}% of all enquiries` : ''],
+          ['Average age', age === null ? DASH : age + ' days', 'Of open enquiries'],
         ]) +
-        `<div class="board">${D.stages.map(col).join('')}</div>
+        `${board}
         <p class="small">An enquiry is not a commitment. Stages: New, Contacted, Due diligence (KYC, source of funds, sanctions screening), Documents sent, Funds received (by bank transfer only, after signing), Declined.</p>`
     },
   })
 
   A.action('enquiry', (el, d) => {
     const q = D.enquiries.find((x) => x.id === d.id)
+    if (!q) return
     const ed = drawer(esc(q.name), `${q.category} &middot; received ${date(q.date)}`,
       `<div class="section-label">From the website form</div>
        <dl class="spec"><div><dt>Country</dt><dd>${q.country}</dd></div><div><dt>Discussion range</dt><dd>${q.range}</dd></div><div><dt>Interest</dt><dd>${q.interest}</dd></div><div><dt>Acknowledged non-binding</dt><dd>Yes</dd></div><div><dt>Privacy consent</dt><dd>Yes</dd></div></dl>

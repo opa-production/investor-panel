@@ -7,7 +7,7 @@
         ['Conversations', String(A.D.threads.length), 'With investors'],
         ['Unread', String(A.q.sum(A.D.threads, (t) => t.unread)), 'Waiting for a reply'],
         ['Reply target', '2 business days', 'Set in Portal settings'],
-        ['Typical reply', '5 hours', 'Last 30 days'],
+        ['Replied', String(A.D.threads.filter((t) => t.messages.length && !t.messages[t.messages.length - 1].me).length), 'Last message is from the team'],
       ]) + A.shared.messages(true),
   })
 })()

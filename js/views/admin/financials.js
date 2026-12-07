@@ -4,19 +4,21 @@
   const D = A.D
   const { stats, toolbar, panel, delta, formDrawer } = A.ui
   const { kes, kesShort } = A.f
-  const [q2, q1] = D.financials
 
   A.page('admin', 'financials', {
     title: 'Financials',
-    render: () => toolbar('<button class="btn btn-primary" data-action="upload">Upload statements</button>') +
-      stats([
-        ['Revenue, Q2 2027', kesShort(q2.revenue), delta(q2.revenue, q1.revenue, 'Q1')],
-        ['Net result, Q2 2027', kes(q2.net), 'Loss narrowed from ' + kes(-q1.net)],
-        ['Cash at 30 June', kesShort(q2.cashEnd), 'From accounting'],
-        ['Monthly spend', kesShort(D.company.monthlyBurn), 'June 2027'],
-      ]) +
-      `<div class="grid g2">${A.insights.quarters()}${A.insights.cash()}</div>` +
-      panel('Periods', A.shared.financialsTable(), { sub: 'Shared with investors once uploaded' }),
+    render() {
+      const [q, p] = A.q.lastQuarters()
+      return toolbar('<button class="btn btn-primary" data-action="upload">Upload statements</button>') +
+        stats([
+          [q ? `Revenue, ${q.period}` : 'Revenue, latest quarter', kesShort(q && q.revenue), q && p ? delta(q.revenue, p.revenue, p.period) : ''],
+          [q ? `Net result, ${q.period}` : 'Net result, latest quarter', kes(q && q.net), p ? 'Previous quarter ' + kes(p.net) : ''],
+          ['Cash at quarter end', kesShort(q && q.cashEnd), 'From accounting'],
+          ['Monthly spend', kesShort(D.company.monthlyBurn), D.company.monthlyBurn ? 'Latest month' : ''],
+        ]) +
+        `<div class="grid g2">${A.insights.quarters()}${A.insights.cash()}</div>` +
+        panel('Periods', A.shared.financialsTable(), { sub: 'Shared with investors once uploaded' })
+    },
   })
 
   /* Used by Financials and Documents. */

@@ -25,7 +25,8 @@
     const admin = role === 'admin'
     const prefix = admin ? 'a' : 'i'
     const page = A.pages[role][route]
-    const user = admin ? D.admins[0] : me()
+    const u = S.user || {}
+    const user = admin ? { name: u.name || 'Admin', role: u.aipRole || 'Ardena admin' } : { name: me().name || u.name || 'Investor', type: me().type || 'Investor' }
     S.toolbar = ''
     const body = page.render(param)
     const nav = A.nav[role].map(([group, items]) => `<h4>${group}</h4>${items.map(([id, label, badge]) => {
@@ -41,7 +42,6 @@
         <div class="side-foot"><div class="who">${user.name}<span>${admin ? user.role : user.type}</span></div><button class="signout" data-action="signout">${icon('logout')}Sign out</button></div>
       </aside>
       <div class="main">
-        <div class="mock"><strong>Mockup.</strong> Sample data only. Nothing here describes real investors or real company figures.</div>
         <header class="top">
           <button class="icon-btn menu-btn" data-action="menu" aria-controls="side" aria-expanded="${S.menu}" aria-label="Menu">${icon('menu')}</button>
           <h1 class="top-title">${page.title}</h1>
@@ -57,13 +57,34 @@
     </div>`
   }
 
+  /*
+   * Fetch the data a page needs and put it in Aip.D. Replace this with calls to
+   * the endpoints in docs/API.md. While the promise is pending every panel on
+   * the page shows the loader; when it settles the page renders again.
+   */
+  A.load = A.load || (() => Promise.resolve())
+  let loaded = null // the route whose data is in hand
+  let pending = null // the route being fetched
+
   function render(opts = {}) {
     A.ctl.close()
-    if (!S.role) { document.title = 'Sign in | Aip'; app.innerHTML = A.loginView(); return }
+    if (!S.role) { loaded = pending = null; document.title = 'Sign in | Aip'; app.innerHTML = A.loginView(); return }
     const role = S.role === 'admin' ? 'admin' : 'investor'
     const want = role === 'admin' ? 'a' : 'i'
     const [, p, route, param] = (location.hash || '').split('/')
     if (p !== want || !A.pages[role][route]) { location.hash = `#/${want}/${want === 'a' ? 'dashboard' : 'overview'}`; return }
+    const key = `${role}/${route}/${param || ''}`
+    if (loaded !== key && pending !== key) {
+      pending = key
+      S.loading = true
+      A.load(role, route, param)
+        .catch((err) => { console.error(err); A.ui.toast('Could not load this page. Please try again.') })
+        .finally(() => {
+          if (pending !== key) return
+          pending = null; loaded = key; S.loading = false
+          render({ keep: true })
+        })
+    }
     app.innerHTML = shell(role, route, param)
     document.title = `${A.pages[role][route].title} | Aip`
     A.shared.scrollThread()
@@ -108,8 +129,8 @@
     if (btn) btn.focus()
   })
   A.action('signout', () => {
-    S.role = null; S.step = 'login'; S.notifsSeen = false
-    try { sessionStorage.removeItem('aip-role') } catch (e) { /* ignore */ }
+    S.role = null; S.user = null; S.step = 'login'; S.notifsSeen = false
+    try { sessionStorage.removeItem('aip-role'); sessionStorage.removeItem('aip-user') } catch (e) { /* ignore */ }
     history.replaceState(null, '', location.pathname)
     render()
   })
@@ -117,12 +138,14 @@
     S.role = 'investor'; S.notifsSeen = false
     try { sessionStorage.setItem('aip-role', 'investor') } catch (e) { /* ignore */ }
     location.hash = '#/i/overview'
-    A.ui.toast('Viewing as Amina Wanjiru. Sign out to return.')
+    A.ui.toast('Viewing the investor side. Sign out to return.')
   })
   A.action('notifs', () => {
     S.notifsSeen = true
     A.refresh()
-    A.ui.drawer('Notifications', `${notifications().length} this week`, `<ul class="rows">${notifications().map((x) => `<li><div class="s" style="margin:0;color:var(--text)">${x.text}</div><div class="r small">${date(x.date)}</div></li>`).join('')}</ul>`)
+    const list = notifications()
+    A.ui.drawer('Notifications', list.length ? `${list.length} new` : '', A.ui.rows(list.map((x) => `<li><div class="s" style="margin:0;color:var(--text)">${x.text}</div><div class="r small">${date(x.date)}</div></li>`),
+      ['You&rsquo;re all caught up', 'New updates, documents and votes will show up here.', { icon: 'check' }]))
   })
 
   render()

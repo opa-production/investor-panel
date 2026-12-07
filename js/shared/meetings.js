@@ -3,8 +3,8 @@
   const A = window.Aip
   const D = A.D
   const S = A.S
-  const { date, month, addMonths, daysTo } = A.f
-  const { tag, bar, panel } = A.ui
+  const { date, month, addMonths, inDays, daysTo } = A.f
+  const { tag, bar, panel, rows, empty } = A.ui
   const sh = A.shared = A.shared || {}
 
   const KIND = { meeting: 'Meeting', vote: 'Vote closes', update: 'Investor update', filing: 'Filing due' }
@@ -13,7 +13,7 @@
     const ev = []
     D.meetings.forEach((m) => ev.push({ date: m.date, title: m.title, kind: 'meeting', detail: `${m.time} · ${m.place}` }))
     D.resolutions.filter((r) => r.status === 'Open').forEach((r) => ev.push({ date: r.deadline, title: r.title, kind: 'vote', detail: r.kind }))
-    ev.push({ date: D.company.nextUpdate, title: 'Next investor update', kind: 'update', detail: 'Monthly update published' })
+    if (D.company.nextUpdate) ev.push({ date: D.company.nextUpdate, title: 'Next investor update', kind: 'update', detail: 'Monthly update published' })
     if (admin) D.filings.filter((f) => f.status !== 'Done').forEach((f) => ev.push({ date: f.due, title: f.title, kind: 'filing', detail: f.authority }))
     return ev.sort((a, b) => a.date.localeCompare(b.date))
   }
@@ -26,14 +26,14 @@
     const legend = `<div class="legend cal-legend">${Object.keys(KIND).filter((k) => admin || k !== 'filing').map((k) => `<span><i class="sw k-${k}"></i>${KIND[k]}</span>`).join('')}</div>`
     return `<div class="grid g-21">
       ${panel(month(ym), A.ctl.calendar(ym, ev) + legend, { action: nav })}
-      ${panel('This month', inMonth.length ? `<ul class="rows">${inMonth.map((e) => `<li><div><div class="t">${e.title}</div><div class="s">${KIND[e.kind]} &middot; ${e.detail}</div></div><div class="r"><strong>${date(e.date)}</strong>${daysTo(e.date) >= 0 ? `<div class="small">in ${daysTo(e.date)} days</div>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nothing scheduled this month.</p>')}
+      ${panel('This month', inMonth.length ? `<ul class="rows">${inMonth.map((e) => `<li><div><div class="t">${e.title}</div><div class="s">${KIND[e.kind]} &middot; ${e.detail}</div></div><div class="r"><strong>${date(e.date)}</strong>${daysTo(e.date) >= 0 ? `<div class="small">${inDays(e.date)}</div>` : ''}</div></li>`).join('')}</ul>` : empty('Nothing this month', 'Meetings, vote deadlines and updates for the month show here.', { icon: 'calendar', small: true }))}
     </div>`
   }
 
   sh.meetings = (admin) => {
     const vote = (r) => {
       const t = r.tally
-      const total = t.for + t.against + t.abstain + t.pending
+      const total = t.for + t.against + t.abstain + t.pending || 1
       const tally = `<div class="mt-2">${bar(t.for, total, 'blue')}<p class="small mt-1">For ${t.for} &middot; Against ${t.against} &middot; Abstain ${t.abstain} &middot; Not yet voted ${t.pending}</p></div>`
       const mine = admin ? '' : r.status === 'Open'
         ? (r.myVote ? `<p class="small mt-2">You voted <strong>${r.myVote}</strong>. You can change your vote until ${date(r.deadline)}.</p>` : '') +
@@ -41,10 +41,14 @@
         : `<p class="small mt-2">You voted <strong>${r.myVote || 'no vote'}</strong>.</p>`
       return `<li><div style="flex:1"><div class="t">${r.title}</div><div class="s">${r.kind} &middot; opened ${date(r.opened)} &middot; closes ${date(r.deadline)}</div><p class="s mt-1">${r.detail}</p>${tally}${mine}</div><div class="r">${tag(r.status)}</div></li>`
     }
-    const meeting = (m) => `<li><div><div class="t">${m.title}</div><div class="s">${date(m.date)} at ${m.time} &middot; ${m.place}</div><ol class="s mt-1" style="list-style:decimal;padding-left:1.1rem">${m.agenda.map((a) => `<li>${a}</li>`).join('')}</ol>${m.status === 'Scheduled' && !admin ? `<div class="actions mt-2"><button class="btn btn-quiet" data-action="toast" data-msg="Attendance confirmed. A calendar invitation is on its way.">Confirm attendance</button><button class="btn btn-quiet" data-action="toast" data-msg="Calendar file downloaded">Add to calendar</button></div>` : ''}</div><div class="r">${tag(m.status)}</div></li>`
+    const meeting = (m) => `<li><div><div class="t">${m.title}</div><div class="s">${date(m.date)} at ${m.time} &middot; ${m.place}</div><ol class="s mt-1" style="list-style:decimal;padding-left:1.1rem">${(m.agenda || []).map((a) => `<li>${a}</li>`).join('')}</ol>${m.status === 'Scheduled' && !admin ? `<div class="actions mt-2"><button class="btn btn-quiet" data-action="toast" data-msg="Attendance confirmed. A calendar invitation is on its way.">Confirm attendance</button><button class="btn btn-quiet" data-action="toast" data-msg="Calendar file downloaded">Add to calendar</button></div>` : ''}</div><div class="r">${tag(m.status)}</div></li>`
     return sh.calendar(admin) + `<div class="grid g-12">
-      ${panel('Meetings', `<ul class="rows">${D.meetings.map(meeting).join('')}</ul>`, {})}
-      ${panel('Resolutions and votes', `<ul class="rows">${D.resolutions.map(vote).join('')}</ul>`, { sub: 'Written resolutions need the majority set by the Companies Act, 2015 and the articles.' })}
+      ${panel('Meetings', rows(D.meetings.map(meeting), admin
+        ? ['No meetings yet', 'Schedule a general meeting or investor call and notice goes to every shareholder.', { icon: 'calendar', action: '<button class="btn btn-quiet" data-action="newMeeting">Schedule meeting</button>' }]
+        : ['No meetings scheduled', 'General meetings and investor calls will appear here with their agenda.', { icon: 'calendar' }]), {})}
+      ${panel('Resolutions and votes', rows(D.resolutions.map(vote), admin
+        ? ['No resolutions yet', 'Circulate a written resolution and track votes as they come in.', { icon: 'check', action: '<button class="btn btn-quiet" data-action="newResolution">New resolution</button>' }]
+        : ['No resolutions to vote on', 'When a resolution needs your vote it will appear here.', { icon: 'check' }]), { sub: 'Written resolutions need the majority set by the Companies Act, 2015 and the articles.' })}
     </div>`
   }
 

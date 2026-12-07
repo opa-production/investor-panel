@@ -15,16 +15,21 @@
       const filter = `<div class="filter">${A.ctl.select({ id: 'txf', options: [{ value: 'All', label: 'All transactions' }, 'Missing receipts', ...D.budget.categories.map((c) => c.name)], value: f, change: 'txFilter', label: 'Filter transactions' })}</div>`
       const spent = sum(D.budget.categories, (c) => c.actual)
       const missing = D.transactions.filter((t) => !t.receipt)
-      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Synced 0 new transactions from accounting">Sync from accounting</button><button class="btn btn-quiet" data-action="toast" data-msg="Budget edits need board approval">Edit budget</button><button class="btn btn-primary" data-action="addTx">Add transaction</button>') +
+      const r = round(D.budget.round)
+      const total = D.budget.total
+      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Sync requested from accounting">Sync from accounting</button><button class="btn btn-quiet" data-action="toast" data-msg="Budget edits need board approval">Edit budget</button><button class="btn btn-primary" data-action="addTx">Add transaction</button>') +
         stats([
-          ['Raised in ' + round(D.budget.round).name.replace('Early Partners ', ''), kesShort(D.budget.total), 'Board-approved budget'],
-          ['Spent to date', kesShort(spent), pct(spent / D.budget.total, 0) + ' of the round'],
-          ['Remaining', kesShort(D.budget.total - spent), 'Separate account'],
+          [r ? 'Raised in ' + r.name : 'Raised in the round', kesShort(total || null), total ? 'Board-approved budget' : 'No budget yet'],
+          ['Spent to date', kesShort(total ? spent : null), total ? pct(spent / total, 0) + ' of the round' : ''],
+          ['Remaining', kesShort(total ? total - spent : null), total ? 'Separate account' : ''],
           ['Receipts missing', String(missing.length), missing.length ? kes(sum(missing, (t) => t.amount)) + ' unsupported' : 'All supported'],
         ]) +
         `<div class="grid g-21">${A.insights.budgetBars()}${A.insights.spendParts('Share of spending')}</div>` +
         `<div class="grid g2">${A.insights.roundSpend()}${A.insights.cash()}</div>
-          ${panel('Transactions', table(['Date', 'Description', 'Category', '#Amount', 'Receipt', 'Approved by'], tx.map((t) => `<tr><td>${date(t.date)}</td><td><strong>${t.desc}</strong></td><td>${t.category}</td><td class="num">${kes(t.amount)}</td><td>${tag(t.receipt ? 'Received' : 'Missing')}</td><td>${t.approvedBy}</td></tr>`)), { sub: `${tx.length} shown`, action: filter })}`
+          ${panel('Transactions', table(['Date', 'Description', 'Category', '#Amount', 'Receipt', 'Approved by'], tx.map((t) => `<tr><td>${date(t.date)}</td><td><strong>${t.desc}</strong></td><td>${t.category}</td><td class="num">${kes(t.amount)}</td><td>${tag(t.receipt ? 'Received' : 'Missing')}</td><td>${t.approvedBy}</td></tr>`),
+            D.transactions.length ? ['No transactions match', 'Choose another filter to see more.', { icon: 'money' }]
+              : ['No transactions yet', 'Sync from accounting, or add a payment by hand to tag it to a budget category.', { icon: 'money', action: '<button class="btn btn-primary" data-action="addTx">Add transaction</button>' }]),
+            { sub: D.transactions.length ? `${tx.length} shown` : '', action: D.transactions.length ? filter : '' })}`
     },
   })
 

@@ -23,7 +23,8 @@
 
   /* ---------- Markup ---------- */
   ctl.select = ({ id, options, value, change = '', label = '' }) => {
-    const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
+    let opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
+    if (!opts.length) opts = [{ value: '', label: 'None available' }]
     const cur = opts.find((o) => o.value === value) || opts[0]
     return `<div class="dd">
       ${label ? `<label class="sr" for="${id}-btn">${esc(label)}</label>` : ''}<button type="button" class="dd-btn" id="${id}-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list"><span class="dd-val">${esc(cur.label)}</span>${CHEV}</button>

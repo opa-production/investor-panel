@@ -6,15 +6,25 @@
   const { esc, date } = A.f
   const sh = A.shared = A.shared || {}
 
+  /* Who the conversation is with, from the viewer's side. Admins see the investor. */
+  const other = (t, admin) => (admin ? t.investor || 'Investor' : t.with || 'Investor relations')
+
   sh.messages = (admin) => {
+    if (S.loading) return A.ui.panel('Conversations', '')
+    if (!D.threads.length) {
+      return `<section class="panel">${A.ui.empty('No messages yet', admin
+        ? 'Questions from investors arrive here. Reply within the target set in Portal settings.'
+        : 'Ask the investor relations team anything about your investment or an update.', { icon: 'chat', action: admin ? '' : '<button class="btn btn-primary" data-action="newThread">New message</button>' })}</section>`
+    }
     const th = D.threads.find((t) => t.id === S.thread) || D.threads[0]
+    const last = (t) => (t.messages.length ? date(t.messages[t.messages.length - 1].date) : '')
     const list = D.threads.map((t) => `<li class="click${t.id === th.id ? ' active' : ''}" data-action="thread" data-id="${t.id}" role="button" tabindex="0"${t.id === th.id ? ' aria-current="true"' : ''}>
-        <div><div class="t">${t.subject}</div><div class="s">${admin ? 'Amina Wanjiru' : t.with} &middot; ${date(t.messages[t.messages.length - 1].date)}</div></div>
+        <div><div class="t">${esc(t.subject)}</div><div class="s">${esc(other(t, admin))}${last(t) ? ` &middot; ${last(t)}` : ''}</div></div>
         <div class="r">${t.unread ? `<span class="tag info">${t.unread} new</span>` : ''}</div></li>`).join('')
     const msgs = th.messages.map((m) => {
       const mine = admin ? !m.me : m.me
-      return `<div class="msg ${mine ? 'me' : ''}"><div class="m">${esc(admin && m.me ? 'Amina Wanjiru' : m.from)} &middot; ${m.date}</div><p>${esc(m.text)}</p></div>`
-    }).join('')
+      return `<div class="msg ${mine ? 'me' : ''}"><div class="m">${esc(admin && m.me ? other(th, true) : m.from)} &middot; ${m.date}</div><p>${esc(m.text)}</p></div>`
+    }).join('') || A.ui.empty('No messages in this conversation', '', { icon: 'chat', small: true })
 
     return `<section class="panel inbox">
       <div class="inbox-list">
@@ -22,7 +32,7 @@
         <ul class="rows">${list}</ul>
       </div>
       <div class="inbox-thread">
-        <div class="inbox-head"><div><h2>${th.subject}</h2><p>${admin ? 'With Amina Wanjiru' : 'With ' + th.with}</p></div></div>
+        <div class="inbox-head"><div><h2>${esc(th.subject)}</h2><p>With ${esc(other(th, admin))}</p></div></div>
         <div class="thread" id="thread">${msgs}</div>
         <form class="composer" data-form="send" data-id="${th.id}">
           <div class="compose-box">
@@ -59,7 +69,9 @@
     if (!ta.value.trim()) return
     const t = D.threads.find((x) => x.id === form.dataset.id)
     const admin = S.role === 'admin'
-    t.messages.push({ me: !admin, from: admin ? 'Kelvin Mukaria, COO' : 'You', date: D.today + ' 10:00', text: ta.value.trim() })
+    const now = new Date()
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    t.messages.push({ me: !admin, from: admin ? (S.user && S.user.name) || 'Ardena team' : 'You', date: `${D.today} ${time}`, text: ta.value.trim() })
     t.unread = 0
     S.thread = t.id
     A.refresh()

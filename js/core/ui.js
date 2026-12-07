@@ -40,13 +40,44 @@
     return `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(1)}%</span> on ${against}`
   }
 
-  ui.stats = (items) => `<div class="stats" style="--n:${items.length}">${items.map(([k, v, d]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`).join('')}</div>`
+  /* While a page loads, KPI values show a dash and the sub-line is hidden. */
+  ui.stats = (items) => `<div class="stats" style="--n:${items.length}">${items.map(([k, v, d]) => `<div class="stat"><div class="k">${k}</div><div class="v">${A.S.loading ? A.f.DASH : v}</div>${d && !A.S.loading ? `<div class="d">${d}</div>` : ''}</div>`).join('')}</div>`
 
+  /* Spinner shown in a panel body while its data loads. */
+  ui.loader = () => '<div class="loading" role="status"><span class="loader"></span><span class="sr">Loading</span></div>'
+
+  /*
+   * Empty state: an outline icon, a title, one line of help and an optional
+   * action. Pass small: true inside compact spots such as drawers.
+   */
+  const EMPTY_ICONS = {
+    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="0"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    check: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    money: '<rect x="2" y="6" width="20" height="12"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  }
+  ui.empty = (title, text = '', { icon = 'inbox', action = '', small = false } = {}) =>
+    `<div class="empty-state${small ? ' small' : ''}"><span class="empty-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon] || EMPTY_ICONS.inbox}</svg></span><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${action ? `<div class="actions">${action}</div>` : ''}</div>`
+
+  /* A panel's body becomes the loader while the page loads. */
   ui.panel = (title, body, { sub = '', action = '', pad = false } = {}) => `
-    <section class="panel"><div class="panel-head"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${action ? `<div class="actions">${action}</div>` : ''}</div>${pad ? `<div class="panel-body">${body}</div>` : body}</section>`
+    <section class="panel"><div class="panel-head"><div><h2>${title}</h2>${sub && !A.S.loading ? `<p>${sub}</p>` : ''}</div>${action && !A.S.loading ? `<div class="actions">${action}</div>` : ''}</div>${A.S.loading ? ui.loader() : pad ? `<div class="panel-body">${body}</div>` : body}</section>`
 
-  /* Column names starting with # are right-aligned numbers. */
-  ui.table = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th class="${h.startsWith('#') ? 'num' : ''}">${h.replace(/^#/, '')}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="empty">Nothing here yet.</td></tr>`}</tbody></table></div>`
+  /*
+   * Column names starting with # are right-aligned numbers. With no rows the
+   * table gives way to an empty state: empty = [title, text, opts].
+   */
+  ui.table = (head, rows, empty = ['Nothing here yet', '']) => rows.length
+    ? `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th class="${h.startsWith('#') ? 'num' : ''}">${h.replace(/^#/, '')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    : ui.empty(...empty)
+
+  /* A <ul class="rows"> list, or an empty state when there are no items. */
+  ui.rows = (items, empty = ['Nothing here yet', '']) => (items.length ? `<ul class="rows">${items.join('')}</ul>` : ui.empty(...empty))
 
   /* Form fields. Custom selects and dates live in controls.js; their label points at "<id>-btn". */
   ui.field = (label, control, forId, hint = '') => `<div class="field"><label for="${forId}">${label}${hint ? ` <span class="hint">${hint}</span>` : ''}</label>${control}</div>`

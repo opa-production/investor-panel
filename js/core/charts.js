@@ -37,8 +37,8 @@
   charts.line = ({ labels, series, money = true, height = 210, label = '' }) => {
     const H = height, L = 46, R = 22, T = 18, B = 26
     const { max, ticks } = nice(Math.max(...series.flatMap((s) => s.values)))
-    const step = (W - L - R) / (labels.length - 1)
-    const x = (i) => L + i * step
+    const step = (W - L - R) / Math.max(1, labels.length - 1)
+    const x = (i) => (labels.length === 1 ? (L + W - R) / 2 : L + i * step)
     const y = (v) => T + (1 - v / max) * (H - T - B)
     const fmt = valFmt(money)
     let g = yGrid(ticks, y, L, R, money)
@@ -97,8 +97,9 @@
 
   /* Sparkline: one series, no axes. */
   charts.spark = (values, slot = 1) => {
+    if (!values.length) return ''
     const w = 96, h = 26, max = Math.max(...values), min = Math.min(...values)
-    const x = (i) => 2 + (i * (w - 8)) / (values.length - 1)
+    const x = (i) => 2 + (i * (w - 8)) / Math.max(1, values.length - 1)
     const y = (v) => h - 4 - ((v - min) / (max - min || 1)) * (h - 8)
     const i = values.length - 1
     return `<svg class="spark viz" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="line s${slot}" d="M${values.map((v, k) => `${x(k)},${y(v)}`).join(' L')}"/><circle class="dot s${slot}" cx="${x(i)}" cy="${y(values[i])}" r="3.5"/></svg>`

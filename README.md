@@ -1,6 +1,6 @@
-# Aip: Ardena Investor Portal (UI mockup)
+# Aip: Ardena Investor Portal
 
-A clickable mockup of one portal with two roles, investors and admins. All data is sample data. There is no backend, and nothing you do is saved after a reload.
+One portal with two roles, investors and admins. The frontend ships with no data: every page shows an empty state until the backend is connected, and panels show a loader while a page's data is being fetched. Nothing you do is saved after a reload yet.
 
 **Official address: https://aip.ardena.co.ke**
 
@@ -21,7 +21,7 @@ Aip is static files, so any static host works (Vercel, Netlify, Cloudflare Pages
 
 ## Sign in
 
-- Choose **Investor** or **Admin**. Any email and password work.
+- Sign-in is not wired to the backend yet. Any email and password work; an `@ardena.co.ke` email opens the admin side.
 - On the code step, enter any six digits, for example `123456`.
 - An admin can use **View as investor** to see exactly what investors see. Sign out to switch back.
 
@@ -36,7 +36,7 @@ css/
   controls.css             custom dropdown, date picker, file picker, calendar
   charts.css               chart marks, legends, tooltip
 js/
-  data.js                  all sample data
+  data.js                  the data store (starts empty) and fixed config: stages, role mapping
   core/util.js             namespace, state, formatting, registries
   core/ui.js               panels, tables, fields, toast, drawer, form drawer
   core/controls.js         custom dropdown, date picker and month calendar
@@ -84,3 +84,7 @@ Every file adds to one global object, `Aip`:
 - Store KYC files and investor documents encrypted, with access logged.
 - Register the processing with the ODPC and cover investor data in the privacy notice.
 - Have the advocate review the voting, notice and filing rules shown here. The dates and rules in the mockup are examples.
+
+## Connecting the backend
+
+`Aip.load(role, route, param)` in `js/app.js` runs whenever a page opens. Replace it with calls to the endpoints in [docs/API.md](docs/API.md) and write the results into `Aip.D`. While its promise is pending, every panel on the page shows the loader (`<span class="loader"></span>`); when it settles the page renders again with the data, or with its empty states if there is none.
