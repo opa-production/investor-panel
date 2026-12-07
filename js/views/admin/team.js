@@ -1,36 +1,38 @@
-/* Admin: Team and roles. */
+/* Admin: Team and roles. Ardena admins and their Aip access. /aip/admin/team. */
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { date, DASH } = A.f
-  const { stats, toolbar, panel, table, tag } = A.ui
-
-  const ARDENA = { super_admin: 'Super admin', general_admin: 'General admin', manager: 'Manager', finance: 'Finance', customer_service: 'Customer service' }
+  const { date, esc, label, DASH } = A.f
+  const { stats, panel, table, tag, formDrawer } = A.ui
 
   A.page('admin', 'team', {
     title: 'Team and roles',
     render() {
-      const recent = D.admins.slice().sort((a, b) => (b.lastActive || '').localeCompare(a.lastActive || ''))[0]
-      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Admin accounts are created and removed in the Ardena admin dashboard">Manage admin accounts</button>') +
-        stats([
-          ['Ardena admins', String(D.admins.length), 'Same logins as the Ardena admin dashboard'],
-          ['With Aip access', String(D.admins.filter((a) => a.role !== 'No access').length), 'Derived from their Ardena role'],
-          ['Two-step sign-in', `${D.admins.filter((a) => a.twoFactor).length} of ${D.admins.length}`, 'Email and SMS code, as in Ardena admin'],
-          ['Last active', recent ? recent.name : DASH, recent ? date(recent.lastActive) : ''],
+      const team = D.team || []
+      const owner = A.q.isOwner()
+      const recent = team.filter((a) => a.last_active).sort((a, b) => b.last_active.localeCompare(a.last_active))[0]
+      return stats([
+          ['Ardena admins', String(team.length), 'Same logins as the Ardena admin dashboard'],
+          ['With Aip access', String(team.filter((a) => a.is_active && a.aip_role !== 'none').length), 'From their Ardena role or an override'],
+          ['Overrides', String(team.filter((a) => a.overridden).length), 'Set by an Owner'],
+          ['Last active', recent ? recent.name : DASH, recent ? date(recent.last_active) : ''],
         ]) +
-        panel('Admins', table(['Name', 'Ardena role', 'Aip access', 'Last active', ''], D.admins.map((a) => `<tr><td><strong>${a.name}</strong><span class="sub">${a.email}</span></td><td>${ARDENA[a.ardenaRole] || a.ardenaRole}</td><td>${tag(a.role)}</td><td>${date(a.lastActive)}</td><td class="num"><button class="link" data-action="editAdmin" data-email="${a.email}">Change access</button></td></tr>`),
-          ['No admins loaded', 'Ardena admin accounts appear here with the Aip access their role gives them.', { icon: 'people' }]),
-          { sub: 'Aip uses the existing Ardena admin accounts. There is no separate admin sign-up.' }) +
-        panel('How Ardena roles map to Aip', table(['Aip role', 'Given to Ardena role', 'Can do'], D.roles.map((r) => `<tr><td><strong>${r.role}</strong></td><td>${r.from}</td><td class="wrap">${r.can}</td></tr>`)))
+        panel('Admins', table(['Name', 'Ardena role', 'Aip access', 'Last active', ''], team.map((a) => `<tr><td><strong>${esc(a.name)}</strong><span class="sub">${esc(a.email)}</span></td><td>${label(a.ardena_role)}${a.is_active ? '' : '<span class="sub">Account disabled</span>'}</td><td>${tag(a.aip_role === 'none' ? 'none' : 'active', label(a.aip_role))}${a.overridden ? '<span class="sub">Override</span>' : ''}</td><td>${a.last_active ? date(a.last_active) : '<span class="muted">Never</span>'}</td><td class="num">${owner ? `<button class="link" data-action="editAdmin" data-id="${a.admin_id}">Change access</button>` : ''}</td></tr>`),
+          ['No admins found', 'Ardena admin accounts appear here with the Aip access their role gives them.', { icon: 'people' }]),
+          { sub: 'Admin accounts are created and removed in the Ardena admin dashboard. There is no separate Aip admin sign-up.' }) +
+        panel('How Ardena roles map to Aip', table(['Aip role', 'Given to Ardena role', 'Can do'], D.roles.map((r) => `<tr><td><strong>${label(r.role)}</strong></td><td>${r.from}</td><td class="wrap">${r.can}</td></tr>`)))
     },
   })
 
   A.action('editAdmin', (el, d) => {
-    const a = D.admins.find((x) => x.email === d.email)
+    const a = (D.team || []).find((x) => String(x.admin_id) === d.id)
     if (!a) return
-    const ed = A.ui.drawer(a.name, a.email, `<div class="panel-body form">${A.ui.field('Aip access', A.ctl.select({ id: 'role', options: D.roles.map((r) => r.role), value: a.role }), 'role-btn', 'Overrides the role derived from their Ardena role')}<p class="small">Their password and sign-in codes stay with their Ardena admin account.</p></div>`,
-      `<button class="btn btn-danger" data-remove>Remove Aip access</button><button class="btn btn-primary" data-save>Save</button>`)
-    ed.querySelector('[data-save]').addEventListener('click', () => { a.role = ed.querySelector('#role').value; A.ui.closeDrawer(); A.refresh(); A.ui.toast(`${a.name} is now ${a.role}`) })
-    ed.querySelector('[data-remove]').addEventListener('click', () => { a.role = 'No access'; A.ui.closeDrawer(); A.refresh(); A.ui.toast(`${a.name} can no longer sign in to Aip`) })
+    formDrawer(a.name, `${a.email}. From their Ardena role they get ${label(a.default_aip_role)}.`, [
+      ['Aip access', 'select', [{ value: '', label: `Default for their role (${label(a.default_aip_role)})` }, ...D.roles.map((r) => ({ value: r.role, label: label(r.role) }))], { name: 'role', value: a.overridden ? a.aip_role : '' }],
+    ], 'Save', async (v) => {
+      await A.api.put(`/aip/admin/team/${a.admin_id}`, { aip_role: v.role || null })
+      A.reload()
+      return `${a.name}: ${label(v.role || a.default_aip_role)}`
+    })
   })
 })()

@@ -1,12 +1,18 @@
 # Aip: Ardena Investor Portal
 
-One portal with two roles, investors and admins. The frontend ships with no data: every page shows an empty state until the backend is connected, and panels show a loader while a page's data is being fetched. Nothing you do is saved after a reload yet.
+One portal with two roles, investors and admins, running on the opabackend Aip API. Panels show a loader while a page's data is fetched, and an empty state when there is none.
 
 **Official address: https://aip.ardena.co.ke**
 
 ## Open it
 
-Double-click `index.html`. No install and no server are needed.
+Serve the folder from any static server, for example `npx serve .`, and open it. The API allows requests from `https://aip.ardena.co.ke`; for local work, add your local origin to the backend's CORS list or point the portal at a local opabackend.
+
+The API base defaults to `https://api.ardena.xyz/api/v1`. To use another one, set it before the scripts load in `index.html`:
+
+```html
+<script>window.AIP_API_BASE = 'http://localhost:8000/api/v1'</script>
+```
 
 ## Backend
 
@@ -21,9 +27,10 @@ Aip is static files, so any static host works (Vercel, Netlify, Cloudflare Pages
 
 ## Sign in
 
-- Sign-in is not wired to the backend yet. Any email and password work; an `@ardena.co.ke` email opens the admin side.
-- On the code step, enter any six digits, for example `123456`.
-- An admin can use **View as investor** to see exactly what investors see. Sign out to switch back.
+- Email and password (`POST /aip/auth/login`), then the six-digit code (`POST /aip/auth/verify-otp`). The response says whether the account is an admin or an investor.
+- Admins use their Ardena admin login. What they can see and do comes from their Aip role (`GET /aip/me` permissions); menu items they can't use are hidden.
+- Investors join from the invitation email (`#/invitation/<token>`), where they set a password. Forgotten passwords use `#/reset-password/<token>`.
+- The token is kept in `sessionStorage`, so closing the tab signs out. A 401 from the API signs out with a message.
 
 ## Project layout
 
@@ -38,6 +45,8 @@ css/
 js/
   data.js                  the data store (starts empty) and fixed config: stages, role mapping
   core/util.js             namespace, state, formatting, registries
+  core/api.js              API client: token, JSON, uploads, downloads, errors
+  core/load.js             per-page loaders: call the API, convert cents and percentages, fill Aip.D
   core/ui.js               panels, tables, fields, toast, drawer, form drawer
   core/controls.js         custom dropdown, date picker and month calendar
   core/charts.js           chart primitives: line, columns, parts, bars, sparkline, tooltip
@@ -45,7 +54,7 @@ js/
   shared/                  screens used by both roles (reporting, documents, meetings, messages)
   views/investor/*.js      one file per investor page
   views/admin/*.js         one file per admin page
-  views/login.js           sign in and two-step code
+  views/login.js           sign in, two-step code, invitation and password reset
   nav.js                   sidebar menus and badge counts
   app.js                   shell, router, event wiring (loaded last)
 ```
@@ -59,7 +68,10 @@ Every file adds to one global object, `Aip`:
 - `Aip.onSubmit(name, fn)` handles forms with `data-form="name"`.
 - `Aip.ctl.select({ id, options, value })` and `Aip.ctl.date({ id, value })` render the custom dropdown and date picker. Read the value from the hidden input `#id`; point the label at `id-btn`.
 - `Aip.ui.toolbar(html)` puts a page's buttons in the top bar beside its title. Pages have no heading of their own; each starts with KPIs (`Aip.ui.stats`) or charts.
-- `Aip.refresh()` redraws the current page without scrolling.
+- `Aip.refresh()` redraws the current page without scrolling. `Aip.reload()` fetches its data again first; call it after a change.
+- `Aip.api.get/post/put/patch/del/upload/download` call the backend. `Aip.run(button, fn, doneMessage)` disables the button while it runs and shows the error or the message.
+- `Aip.ui.formDrawer(title, sub, fields, submitLabel, onSubmit)` opens a form; `onSubmit(values)` is awaited, and its return value is shown as a toast.
+- Money from the API is in KES cents and percentages are 0 to 100. `core/load.js` converts them to shillings and fractions; forms multiply by 100 before sending.
 
 ### Charts and themes
 
@@ -70,7 +82,8 @@ Every file adds to one global object, `Aip`:
 
 1. Create `js/views/<investor|admin>/<name>.js` and call `Aip.page(...)`.
 2. Add its `<script>` tag to `index.html` with the other pages.
-3. Add a line to the menu in `js/nav.js`.
+3. Add a loader for it in `js/core/load.js`.
+4. Add a line to the menu in `js/nav.js`, with the permission that shows it to admins.
 
 ## Screens
 
@@ -78,13 +91,11 @@ Every file adds to one global object, `Aip`:
 
 **Admin:** Dashboard, Enquiry pipeline, Investors, Rounds and cap table, KYC and filings, Updates (with composer), Metrics (draft to verified), Use of funds, Financials, Documents, Meetings and votes (calendar included), Messages, Team and roles, Audit log, Portal settings.
 
-## Before building it for real
+## Before going live
 
-- Real authentication with enforced two-step sign-in, and role checks on the server, not in the browser.
-- Store KYC files and investor documents encrypted, with access logged.
 - Register the processing with the ODPC and cover investor data in the privacy notice.
-- Have the advocate review the voting, notice and filing rules shown here. The dates and rules in the mockup are examples.
+- Have the advocate review the voting, notice and filing rules shown in the portal.
 
-## Connecting the backend
+## How data loads
 
-`Aip.load(role, route, param)` in `js/app.js` runs whenever a page opens. Replace it with calls to the endpoints in [docs/API.md](docs/API.md) and write the results into `Aip.D`. While its promise is pending, every panel on the page shows the loader (`<span class="loader"></span>`); when it settles the page renders again with the data, or with its empty states if there is none.
+`Aip.load(role, route, param)` in `js/core/load.js` runs whenever a page opens. It calls the endpoints in [docs/API.md](docs/API.md) and writes the results into `Aip.D`, then refreshes the signed-in user, sidebar counts and notifications. While it is pending, every panel shows the loader (`<span class="loader"></span>`); when it settles the page renders again with the data, or with its empty states. Endpoints an admin's role can't call come back empty and the page says so.

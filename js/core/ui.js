@@ -4,14 +4,17 @@
   const { esc } = A.f
   const ui = A.ui = {}
 
+  /* Status words from the API (lower case) and the colour of their dot. */
   const TAGS = {
-    Verified: 'ok', Active: 'ok', Signed: 'ok', Issued: 'ok', Published: 'ok', Passed: 'ok', Done: 'ok', Received: 'ok', Clear: 'ok', Closed: 'ok', Held: 'ok', Audited: 'ok', 'Funds received': 'ok', For: 'ok', Read: 'ok',
-    Pending: 'warn', Invited: 'warn', Draft: 'warn', 'In progress': 'warn', 'Sent for signature': 'warn', 'Due diligence': 'warn', 'Documents sent': 'warn',
-    Missing: 'bad', Overdue: 'bad', Declined: 'bad', Suspended: 'bad', Against: 'bad',
-    Open: 'info', New: 'info', Scheduled: 'info', Upcoming: 'info',
-    Contacted: 'purple', 'Management accounts': 'purple',
+    ok: ['active', 'approved', 'verified', 'published', 'passed', 'filed', 'issued', 'received', 'held', 'audited', 'funds_received', 'for', 'read', 'closed', 'yes', 'signed'],
+    warn: ['pending', 'invited', 'draft', 'in_review', 'due_diligence', 'documents_sent', 'scheduled', 'missing'],
+    bad: ['rejected', 'suspended', 'exited', 'declined', 'failed', 'against', 'overdue', 'none'],
+    info: ['open', 'new', 'upcoming'],
+    purple: ['contacted', 'management'],
   }
-  ui.tag = (s) => `<span class="tag ${TAGS[s] || ''}">${esc(s)}</span>`
+  const TAG_OF = {}
+  Object.entries(TAGS).forEach(([cls, keys]) => keys.forEach((k) => { TAG_OF[k] = cls }))
+  ui.tag = (s, text) => (s === null || s === undefined || s === '' ? '<span class="muted">' + A.f.DASH + '</span>' : `<span class="tag ${TAG_OF[String(s).toLowerCase()] || ''}">${A.f.esc(text || A.f.label(s))}</span>`)
   ui.bar = (v, max, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%"></i></div>`
 
   /*
@@ -119,21 +122,49 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) ui.closeDrawer() })
 
   /*
-   * A drawer with a simple form. fields: [label, type, options]
-   * type is input | textarea | select | date | file. Submitting shows `done` as a toast.
+   * A drawer with a form. fields: [label, type, options, extra]
+   *   type: input | number | email | textarea | select | date | file | password
+   *   options: select choices (strings or { value, label }), or a date's initial value
+   *   extra: { name, value, required, hint }
+   * onSubmit(values, drawer) may return a promise; the drawer closes when it
+   * resolves and stays open (with the error as a toast) when it rejects.
+   * values are keyed by extra.name, else by the label; files are File objects.
    */
-  ui.formDrawer = (title, sub, fields, submit, done) => {
-    const control = ([label, type, opts], k) => {
+  ui.formDrawer = (title, sub, fields, submit, onSubmit) => {
+    const control = ([label, type, opts, extra = {}], k) => {
       const id = 'f' + k
-      if (type === 'select') return ui.field(label, A.ctl.select({ id, options: opts }), id + '-btn')
-      if (type === 'date') return ui.field(label, A.ctl.date({ id, value: opts || '' }), id + '-btn')
-      if (type === 'textarea') return ui.field(label, ui.textarea(id), id)
-      if (type === 'file') return ui.field(label, ui.file(id), id)
-      return ui.field(label, ui.input(id), id)
+      const req = extra.required ? ' required' : ''
+      const hint = extra.hint || ''
+      if (type === 'select') return ui.field(label, A.ctl.select({ id, options: opts || [], value: extra.value }), id + '-btn', hint)
+      if (type === 'date') return ui.field(label, A.ctl.date({ id, value: opts || extra.value || '' }), id + '-btn', hint)
+      if (type === 'textarea') return ui.field(label, ui.textarea(id, extra.value || '', req), id, hint)
+      if (type === 'file') return ui.field(label, ui.file(id), id, hint)
+      const t = { number: 'number', email: 'email', password: 'password' }[type] || 'text'
+      return ui.field(label, ui.input(id, extra.value === undefined ? '' : extra.value, t, req + (t === 'number' ? ' step="any" min="0"' : '')), id, hint)
     }
     const el = ui.drawer(title, sub, `<div class="panel-body"><form class="form" onsubmit="return false">${fields.map(control).join('')}</form></div>`,
       `<button class="btn btn-quiet" data-close>Cancel</button><button class="btn btn-primary" data-ok>${submit}</button>`)
-    el.querySelector('[data-ok]').addEventListener('click', () => { ui.closeDrawer(); ui.toast(done) })
+    const ok = el.querySelector('[data-ok]')
+    ok.addEventListener('click', async () => {
+      const form = el.querySelector('form')
+      if (!form.checkValidity()) { form.reportValidity(); return }
+      const values = {}
+      fields.forEach(([label, type, , extra = {}], k) => {
+        const input = el.querySelector('#f' + k)
+        values[extra.name || label] = type === 'file' ? (input.files[0] || null) : input.value.trim()
+      })
+      if (typeof onSubmit === 'string') { ui.closeDrawer(); ui.toast(onSubmit); return }
+      ok.disabled = true
+      try {
+        const msg = await onSubmit(values, el)
+        ui.closeDrawer()
+        if (msg) ui.toast(msg)
+      } catch (e) {
+        ui.toast(e.message || 'Something went wrong.')
+      } finally {
+        if (ok.isConnected) ok.disabled = false
+      }
+    })
     return el
   }
 })()

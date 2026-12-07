@@ -1,52 +1,40 @@
-/* Shared by investor and admin: metrics table, financials table, updates list and update detail. */
+/* Shared by investor and admin: updates list and detail, financials table, update body. */
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { n, kes, pct, date } = A.f
-  const { tag, table, rows: list, empty } = A.ui
+  const { kes, date, esc, label, month } = A.f
+  const { tag, table, rows, empty } = A.ui
   const sh = A.shared = A.shared || {}
 
-  const val = (m, v) => (m.unit === 'KSh' ? kes(v) : n(v))
-
-  sh.metricsTable = (admin) => {
-    const rows = D.metrics.filter((m) => admin || m.status === 'Verified').map((m) => {
-      const ch = m.prev ? (m.value - m.prev) / m.prev : NaN
-      return `<tr${admin ? ` class="click" data-action="metric" data-key="${m.key}"` : ''}><td class="wrap"><strong>${m.label}</strong><span class="sub">${m.definition}</span></td><td class="num"><strong>${val(m, m.value)}</strong></td><td class="num">${val(m, m.prev)}</td><td class="num">${ch >= 0 ? '+' : ''}${pct(ch)}</td>${admin ? `<td>${tag(m.status)}</td>` : ''}</tr>`
-    })
-    const period = (D.metrics[0] && D.metrics[0].period) || 'This month'
-    return table(['Metric', '#' + period, '#Month before', '#Change', ...(admin ? ['Status'] : [])], rows,
-      admin ? ['No metrics yet', 'Add a month to record bookings, vehicles, revenue and the rest. Figures stay as drafts until verified.', { icon: 'chart', action: '<button class="btn btn-primary" data-action="addMetric">Add month</button>' }]
-        : ['No verified metrics yet', 'Figures appear here once the team has checked them against their source.', { icon: 'chart' }])
-  }
+  /* An update's body_json is { sections: [{ title, text }] }. Text is plain; blank lines start paragraphs. */
+  sh.sections = (u) => ((u && u.body && u.body.sections) || []).filter((s) => s && (s.text || '').trim())
+  const para = (t) => esc(t).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')
 
   sh.updatesList = (admin) => {
-    const items = D.updates.filter((u) => admin || u.status === 'Published')
-    return list(items.map((u) => `<li class="click" data-action="openUpdate" data-id="${u.id}" role="button" tabindex="0"><div><div class="t">${u.title}</div><div class="s">${u.summary}</div></div><div class="r">${admin ? tag(u.status) : ''}<div class="small${admin ? ' mt-1' : ''}">${u.status === 'Published' ? date(u.date) : 'Scheduled ' + date(u.date)}${admin && u.status === 'Published' ? ` &middot; read by ${u.reads}` : ''}</div></div></li>`),
-      admin ? ['No updates yet', 'Write the first investor update. It goes to the Owner for approval before investors see it.', { icon: 'doc', action: '<a class="btn btn-primary" href="#/a/updates/new">New update</a>' }]
-        : ['No updates yet', 'Monthly updates from the Ardena team will appear here.', { icon: 'doc' }])
+    const list = D.updates || []
+    return rows(list.map((u) => `<li class="click" data-action="openUpdate" data-id="${u.id}" role="button" tabindex="0"><div><div class="t">${esc(u.title)}</div><div class="s">${esc(u.summary || month(u.period))}</div></div><div class="r">${admin ? tag(u.status) : u.read_at ? '' : tag('new', 'Unread')}<div class="small mt-1">${u.published_at ? date(u.published_at) : 'Created ' + date(u.created_at)}${admin && u.status === 'published' ? ` &middot; read by ${u.reads || 0}` : ''}</div></div></li>`),
+      admin ? ['No updates yet', 'Write the first investor update. It goes to an Owner for approval before investors see it.', { icon: 'doc', action: A.q.can('updates.write') ? '<a class="btn btn-primary" href="#/a/updates/new">New update</a>' : '' }]
+        : ['No updates yet', 'Updates from the Ardena team will appear here.', { icon: 'doc' }])
   }
 
-  sh.updateDetail = (id, admin) => {
-    const u = D.updates.find((x) => x.id === id)
-    if (!u) {
-      A.ui.toolbar(`<a class="btn btn-quiet" href="${A.base()}updates">${A.ui.icon('back')} All updates</a>`)
-      return `<section class="panel">${empty('Update not found', 'It may have been removed or not published yet.', { icon: 'doc' })}</section>`
-    }
-    const [who, role] = (u.author || '').split(', ')
+  sh.updateDetail = (admin) => {
+    const u = D.update
     A.ui.toolbar(`<a class="btn btn-quiet" href="${A.base()}updates">${A.ui.icon('back')} All updates</a>` +
-      (admin ? '' : `<button class="btn btn-line" data-action="ask" data-title="${u.title}">Ask a question</button>`))
+      (u && !admin ? `<button class="btn btn-line" data-action="ask" data-title="${esc(u.title)}">Ask a question</button>` : ''))
+    if (!u) return `<section class="panel">${empty('Update not found', 'It may have been removed or not published yet.', { icon: 'doc' })}</section>`
+    const secs = sh.sections(u)
     return A.ui.stats([
-      ['Period', u.period, u.audience],
-      [u.status === 'Published' ? 'Published' : 'Scheduled', date(u.date), u.status],
-      ['Written by', who, role || ''],
-      admin ? ['Read by', `${u.reads || 0} of ${D.investors.length}`, 'Investors who opened it'] : ['Sections', String((u.sections || []).length), 'Standard structure'],
-    ]) + `<section class="panel"><article class="article panel-body"><h1>${u.title}</h1><p class="mt-2" style="font-size:1.05rem">${u.summary}</p>
-      ${(u.sections || []).map(([h, b]) => `<h2>${h}</h2>${b}`).join('') || '<p class="empty">No content yet.</p>'}</article></section>`
+      ['Period', month(u.period), ''],
+      [u.published_at ? 'Published' : 'Status', u.published_at ? date(u.published_at) : label(u.status), ''],
+      ['Sections', String(secs.length), 'Standard structure'],
+      admin ? ['Status', label(u.status), ''] : ['Read', u.read_at ? date(u.read_at) : 'Now', 'Marked read when opened'],
+    ]) + `<section class="panel"><article class="article panel-body"><h1>${esc(u.title)}</h1>${u.summary ? `<p class="mt-2" style="font-size:1.05rem">${esc(u.summary)}</p>` : ''}
+      ${secs.map((s) => `<h2>${esc(s.title)}</h2>${para(s.text)}`).join('') || '<p class="empty">No sections in this update.</p>'}</article></section>`
   }
 
-  sh.financialsTable = () => table(['Period', '#Revenue', '#Gross booking value', '#Costs', '#Net result', '#Cash at end', 'Status'],
-    D.financials.map((f) => `<tr><td><strong>${f.period}</strong></td><td class="num">${kes(f.revenue)}</td><td class="num">${kes(f.gbv)}</td><td class="num">${kes(f.costs)}</td><td class="num">${kes(f.net)}</td><td class="num">${kes(f.cashEnd)}</td><td>${tag(f.status)}</td></tr>`),
-    ['No financial statements yet', 'Quarterly management accounts and audited statements appear here once uploaded.', { icon: 'chart' }])
+  sh.financialsTable = (list, admin) => table(['Period', 'Kind', '#Revenue', '#Costs', '#Net result', ...(admin ? ['Status'] : []), ''], (list || []).map((f) => `<tr><td><strong>${esc(f.period)}</strong></td><td>${tag(f.kind)}</td><td class="num">${kes(f.revenue)}</td><td class="num">${kes(f.costs)}</td><td class="num">${kes(f.net)}</td>${admin ? `<td>${tag(f.status)}</td>` : ''}<td class="num">${f.document_id && !admin ? `<button class="link" data-action="download" data-id="${f.document_id}" data-name="${esc(f.period)} accounts">PDF</button>` : ''}${admin && f.status === 'draft' && A.q.can('financials.publish') ? `<button class="link" data-action="publishStatement" data-id="${f.id}" data-period="${esc(f.period)}">Publish</button>` : ''}</td></tr>`),
+    admin ? ['No statements yet', 'Upload quarterly management accounts or audited statements with their headline figures.', { icon: 'chart', action: A.q.can('financials.write') ? '<button class="btn btn-primary" data-action="addStatement">Add statement</button>' : '' }]
+      : ['No financial statements yet', 'Quarterly management accounts and audited statements appear here once published.', { icon: 'chart' }])
 
   A.action('openUpdate', (el, d) => { location.hash = A.base() + 'updates/' + d.id })
 })()

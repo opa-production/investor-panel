@@ -1,46 +1,38 @@
-/* Investor: Overview. KPIs, then the charts that explain how the company is doing. */
+/* Investor: Overview. KPIs, then the charts that explain how the company is doing. GET /aip/investor/overview and charts. */
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { n, kesShort, pct, date, inDays, DASH } = A.f
-  const { sum, me, totalIssued, runway, lastTwo } = A.q
+  const { n, kesShort, pct, date, time, inDays, esc, month, DASH } = A.f
   const { stats, panel, delta, rows, empty } = A.ui
   const I = A.insights
 
   A.page('investor', 'overview', {
     title: 'Overview',
     render() {
-      const i = me()
-      const shares = sum(i.holdings, (h) => h.shares)
-      const invested = sum(i.holdings, (h) => h.amount)
-      const open = D.resolutions.filter((r) => r.status === 'Open' && !r.myVote)
-      const latest = D.updates.find((u) => u.status === 'Published')
-      const [rev, revPrev] = lastTwo(D.metricSeries.revenue)
-      const [bk, bkPrev] = lastTwo(D.metricSeries.bookings)
-      const r = runway()
-      const price = D.company.lastPricePerShare
-      const upcoming = [
-        ...D.meetings.filter((m) => m.status === 'Scheduled').map((m) => `<li><div><div class="t">${m.title}</div><div class="s">${date(m.date)} at ${m.time}</div></div><div class="r small">${inDays(m.date)}</div></li>`),
-        ...(D.company.nextUpdate ? [`<li><div><div class="t">Next investor update</div><div class="s">Monthly</div></div><div class="r small">${date(D.company.nextUpdate)}</div></li>`] : []),
-      ]
-      const mine = D.documents.filter((d) => i.id && d.scope === i.id)
+      const o = D.overview || { kpis: {}, open_votes: [], upcoming: [], recent_documents: [] }
+      const k = o.kpis || {}
+      const due = (o.open_votes || []).filter((v) => !v.my_vote_cast)
+      const latest = o.latest_update
+      const rev = k.revenue
+      const bk = k.bookings
+      const c = D.charts
 
       return stats([
-          ['Your shares', n(shares), totalIssued() ? `${pct(shares / totalIssued(), 2)} of issued shares` : 'Shown once your holding is recorded'],
-          ['Value at last round price', price ? kesShort(shares * price) : DASH, invested ? `You invested ${kesShort(invested)}. Not a market value.` : 'Not a market value'],
-          ['Company revenue', kesShort(rev), delta(rev, revPrev, 'the month before')],
-          ['Completed bookings', n(bk), delta(bk, bkPrev, 'the month before')],
-          ['Cash runway', r ? r.toFixed(1) + ' months' : DASH, D.company.cash ? `${kesShort(D.company.cash)} in the bank` : ''],
+          ['Your shares', n(k.shares), k.shares ? `${pct(k.pct_issued, 2)} of issued shares` : 'Shown once your holding is recorded'],
+          ['Value at last round price', kesShort(k.value_at_last_price), k.invested ? `You invested ${kesShort(k.invested)}. Not a market value.` : 'Not a market value'],
+          [rev ? `Company revenue, ${A.f.monthShort(rev.month)}` : 'Company revenue', kesShort(rev && rev.value), rev ? delta(rev.value, rev.prev, 'the month before') : ''],
+          [bk ? `Completed bookings, ${A.f.monthShort(bk.month)}` : 'Completed bookings', n(bk && bk.value), bk ? delta(bk.value, bk.prev, 'the month before') : ''],
+          ['Cash runway', k.runway_months ? k.runway_months.toFixed(1) + ' months' : DASH, k.cash ? `${kesShort(k.cash)} in the bank` : ''],
         ]) +
-        (open.length ? `<div class="notice blue"><strong>${open.length} vote${open.length > 1 ? 's' : ''} waiting for you.</strong> ${open[0].title}. Closes ${date(open[0].deadline)}. <a class="link" href="#/i/meetings">Vote now</a></div>` : '') +
-        `<div class="grid g2">${I.revenueSpend()}${I.cash()}</div>
-        <div class="grid g2">${I.bookings()}${I.spendParts()}</div>
+        (due.length ? `<div class="notice blue"><strong>${due.length} vote${due.length > 1 ? 's' : ''} waiting for you.</strong> ${esc(due[0].title)}. Closes ${date(due[0].closes_at)}. <a class="link" href="#/i/meetings">Vote now</a></div>` : '') +
+        `<div class="grid g2">${I.revenueSpend(c.revenueSpend)}${I.cash(c.cash)}</div>
+        <div class="grid g2">${I.metricLine('Completed bookings', 'Trips completed and paid each month', c.bookings && c.bookings.labels, c.bookings && c.bookings.values)}${I.spendParts(D.funds)}</div>
         <div class="grid g3">
           ${panel('Latest update', latest
-            ? `<div class="panel-body"><p class="small">${latest.period} &middot; ${date(latest.date)}</p><h3 style="font-size:1.1rem;font-weight:600;letter-spacing:-.02em;margin-top:.4rem">${latest.title}</h3><p class="small mt-1" style="font-size:.875rem">${latest.summary}</p><a class="btn btn-line mt-3" href="#/i/updates/${latest.id}">Read update</a></div>`
+            ? `<div class="panel-body"><p class="small">${month(latest.period)} &middot; ${date(latest.published_at)}</p><h3 style="font-size:1.1rem;font-weight:600;letter-spacing:-.02em;margin-top:.4rem">${esc(latest.title)}</h3>${latest.summary ? `<p class="small mt-1" style="font-size:.875rem">${esc(latest.summary)}</p>` : ''}<a class="btn btn-line mt-3" href="#/i/updates/${latest.id}">${latest.read_at ? 'Read again' : 'Read update'}</a></div>`
             : empty('No updates yet', 'The first investor update will show here.', { icon: 'doc', small: true }))}
-          ${panel('Coming up', rows(upcoming, ['Nothing scheduled', 'Meetings and the next update date show here.', { icon: 'calendar', small: true }]), { action: '<a class="btn btn-quiet" href="#/i/meetings">Calendar</a>' })}
-          ${panel('Your documents', rows(mine.map((d) => `<li><div><div class="t">${d.name}</div><div class="s">${date(d.date)}</div></div><div class="r"><button class="link" data-action="download" data-name="${A.f.esc(d.name)}">Download</button></div></li>`), ['No documents yet', 'Your agreement and share certificate will appear here.', { icon: 'doc', small: true }]), { action: '<a class="btn btn-quiet" href="#/i/documents">All</a>' })}
+          ${panel('Coming up', rows((o.upcoming || []).map((m) => `<li><div><div class="t">${esc(m.title)}</div><div class="s">${date(m.starts_at)} at ${time(m.starts_at)}</div></div><div class="r small">${inDays(m.starts_at)}</div></li>`), ['Nothing scheduled', 'Meetings and investor calls show here.', { icon: 'calendar', small: true }]), { action: '<a class="btn btn-quiet" href="#/i/meetings">Calendar</a>' })}
+          ${panel('Recent documents', rows((o.recent_documents || []).map((d) => `<li><div><div class="t">${esc(d.name)}</div><div class="s">${date(d.created_at)}</div></div><div class="r"><button class="link" data-action="download" data-id="${d.id}" data-name="${esc(d.name)}">Download</button></div></li>`), ['No documents yet', 'Agreements, certificates and company documents will appear here.', { icon: 'doc', small: true }]), { action: '<a class="btn btn-quiet" href="#/i/documents">All</a>' })}
         </div>`
     },
   })

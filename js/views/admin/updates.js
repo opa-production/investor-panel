@@ -1,65 +1,89 @@
-/* Admin: Updates list, a single update, and the composer (#/a/updates/new). */
+/*
+ * Admin: Updates list (#/a/updates), the composer for a new update (#/a/updates/new),
+ * and a single update (#/a/updates/<id>): editable while a draft or in review, read-only once published.
+ * /aip/admin/updates: create, patch, submit (for approval), publish (Owner).
+ */
 ;(() => {
   const A = window.Aip
   const D = A.D
   const { stats, toolbar, panel, field, input, textarea, icon } = A.ui
-  const { date, inDays, month, addMonths, DASH } = A.f
+  const { month, addMonths, label, pct, DASH } = A.f
+  /* Show the saved update: a new id changes the route, the same id reloads it. */
+  const show = (id) => { const h = '#/a/updates/' + id; if (location.hash !== h) location.hash = h; else A.reload() }
 
   const SECTIONS = ['Highlights', 'Key metrics', 'Money: cash, spend and runway', 'Use of funds against budget', 'Product and operations', 'What went wrong', 'Asks']
-  const AUTO = [1, 3] // filled from verified data
 
-  function composer() {
-    const verified = D.metrics.filter((m) => m.status === 'Verified').length
+  function composer(u) {
     const ym = D.today.slice(0, 7)
-    const periods = [addMonths(ym, -1), ym].map(month)
-    const audience = D.investors.filter((i) => i.access === 'Active').length
-    const tagged = D.transactions.filter((t) => t.category).length
-    return toolbar(`<a class="btn btn-quiet" href="#/a/updates">${icon('back')} All updates</a><button class="btn btn-quiet" data-action="toast" data-msg="Draft saved">Save draft</button><button class="btn btn-primary" data-action="publishUpdate">Submit for approval</button>`) +
+    const periods = [addMonths(ym, -2), addMonths(ym, -1), ym]
+    if (u && !periods.includes(u.period)) periods.unshift(u.period)
+    const have = {}
+    ;((u && u.body && u.body.sections) || []).forEach((s) => { have[s.title] = s.text })
+    const can = A.q.can('updates.write')
+    const owner = A.q.isOwner()
+    const status = u ? u.status : 'draft'
+    return toolbar(`<a class="btn btn-quiet" href="#/a/updates">${icon('back')} All updates</a>${can ? '<button class="btn btn-quiet" data-action="saveUpdate">Save draft</button>' : ''}${can && status === 'draft' ? '<button class="btn btn-line" data-action="submitUpdate">Submit for approval</button>' : ''}${owner && u ? '<button class="btn btn-primary" data-action="publishUpdate">Publish to investors</button>' : ''}`) +
       stats([
-        ['Verified metrics ready', `${verified} of ${D.metrics.length}`, 'Inserted automatically'],
-        ['Transactions tagged', `${tagged} of ${D.transactions.length}`, D.transactions.length ? 'Use of funds' : 'No transactions yet'],
-        ['Audience', `${audience} investor${audience === 1 ? '' : 's'}`, 'All investors on Aip'],
-        ['Scheduled for', date(D.company.nextUpdate), inDays(D.company.nextUpdate) || 'Set in Portal settings'],
+        ['Status', u ? label(u.status) : 'New', u ? 'Edits after submitting send it back to draft' : 'Saved as a draft first'],
+        ['Period', month(u ? u.period : addMonths(ym, -1)), 'Shown on the update'],
+        ['Approval', 'Owner', 'Only an Owner can publish'],
+        ['Audience', 'All active investors', 'Email and a notification'],
       ]) +
-      `<div class="grid g-21">
-        <section class="panel"><div class="panel-body"><form class="form" onsubmit="return false">
-          <div class="two">${field('Title', input('ut', '', 'text', `placeholder="${periods[0]} update"`), 'ut')}${field('Period', A.ctl.select({ id: 'up', options: periods }), 'up-btn')}</div>
-          ${field('Summary', textarea('us', '', 'style="min-height:5rem"'), 'us', 'Two or three sentences shown in the list and the email')}
-          ${SECTIONS.map((s, k) => field(s, AUTO.includes(k) ? textarea('s' + k, '', 'style="min-height:3.5rem" placeholder="Inserted automatically from verified data" readonly') : textarea('s' + k, '', 'style="min-height:6rem"'), 's' + k)).join('')}
-        </form></div></section>
-        <div>
-          ${panel('Publishing', `<div class="form">
-            ${field('Audience', A.ctl.select({ id: 'ua', options: ['All investors', ...D.rounds.map((r) => r.name + ' investors')] }), 'ua-btn')}
-            ${field('Send on', A.ctl.date({ id: 'ud', value: D.company.nextUpdate || '' }), 'ud-btn')}
-            <label class="check"><input type="checkbox" checked /> Email investors when published</label>
-            <label class="check"><input type="checkbox" checked /> Require Owner approval before publishing</label></div>`, { pad: true })}
-          ${panel('Attachments', A.ui.file('att'), { pad: true, sub: 'Management accounts or other files sent with the update' })}
-          <div class="actions mt-2"><button class="btn btn-quiet" data-action="toast" data-msg="Preview sent to your email">Send preview to myself</button></div>
-        </div>
-      </div>`
+      `<section class="panel"><div class="panel-body"><form class="form" id="upd" data-id="${u ? u.id : ''}" onsubmit="return false">
+        <div class="two">${field('Title', input('ut', u ? u.title : '', 'text', `required maxlength="255" placeholder="${month(addMonths(ym, -1))} update"`), 'ut')}${field('Period', A.ctl.select({ id: 'up', options: periods.map((p) => ({ value: p, label: month(p) })), value: u ? u.period : addMonths(ym, -1) }), 'up-btn')}</div>
+        ${field('Summary', textarea('us', u ? u.summary || '' : '', 'style="min-height:5rem" maxlength="5000"'), 'us', 'Two or three sentences, shown in the list and the email')}
+        ${SECTIONS.map((s, k) => field(s, textarea('s' + k, have[s] || '', 'style="min-height:6rem"'), 's' + k, k === 0 ? 'Plain text. A blank line starts a new paragraph. Empty sections are left out.' : '')).join('')}
+      </form></div></section>`
+  }
+
+  const read = () => {
+    const f = document.getElementById('upd')
+    const title = f.querySelector('#ut').value.trim()
+    if (!title) { f.querySelector('#ut').reportValidity(); throw new Error('Add a title first.') }
+    return {
+      id: f.dataset.id,
+      body: {
+        title, period: f.querySelector('#up').value, summary: f.querySelector('#us').value.trim() || null,
+        body_json: { sections: SECTIONS.map((s, k) => ({ title: s, text: f.querySelector('#s' + k).value.trim() })).filter((s) => s.text) },
+      },
+    }
+  }
+  /* Saves the form (creating the update if new) and returns its id. */
+  const save = async () => {
+    const { id, body } = read()
+    if (id) { await A.api.patch(`/aip/admin/updates/${id}`, body); return id }
+    const u = await A.api.post('/aip/admin/updates', body)
+    return String(u.id)
   }
 
   A.page('admin', 'updates', {
     title: 'Updates',
     render(id) {
-      if (id === 'new') return composer()
-      if (id) return A.shared.updateDetail(id, true)
-      const pub = D.updates.filter((u) => u.status === 'Published')
-      const active = D.investors.filter((i) => i.access === 'Active').length
-      const reads = pub.length && active ? pub.reduce((a, u) => a + (u.reads || 0), 0) / (pub.length * active) : null
-      return toolbar('<a class="btn btn-primary" href="#/a/updates/new">New update</a>') +
+      if (id === 'new') return composer(null)
+      if (id) return D.update && D.update.status !== 'published' ? composer(D.update) : A.shared.updateDetail(true)
+      const list = D.updates || []
+      const pub = list.filter((u) => u.status === 'published')
+      const rates = pub.map((u) => u.read_rate).filter((r) => r !== null && r !== undefined)
+      return toolbar(A.q.can('updates.write') ? '<a class="btn btn-primary" href="#/a/updates/new">New update</a>' : '') +
         stats([
           ['Published', String(pub.length), 'Same structure every month'],
-          ['Drafts', String(D.updates.filter((u) => u.status === 'Draft').length), 'Need Owner approval'],
-          ['Read rate', reads === null ? DASH : Math.round(reads * 100) + '%', 'Active investors who opened each update'],
-          ['Next due', date(D.company.nextUpdate), inDays(D.company.nextUpdate) || 'Set in Portal settings'],
+          ['Drafts', String(list.filter((u) => u.status === 'draft').length), 'Not yet submitted'],
+          ['Waiting for approval', String(list.filter((u) => u.status === 'in_review').length), 'An Owner publishes'],
+          ['Average read rate', rates.length ? pct(rates.reduce((a, b) => a + b, 0) / rates.length, 0) : DASH, 'Active investors who opened each update'],
         ]) +
         panel('All updates', A.shared.updatesList(true))
     },
   })
 
-  A.action('publishUpdate', () => {
-    const when = document.getElementById('ud').value
-    A.ui.toast(`Sent to the Owner for approval${when ? '. Publishes ' + A.f.date(when) : ''}`)
-  })
+  A.action('saveUpdate', (el) => A.run(el, save, 'Draft saved').then(show).catch(() => {}))
+  A.action('submitUpdate', (el) => A.run(el, async () => {
+    const id = await save()
+    await A.api.post(`/aip/admin/updates/${id}/submit`)
+    return id
+  }, 'Sent to the Owners for approval').then(show).catch(() => {}))
+  A.action('publishUpdate', (el) => A.run(el, async () => {
+    const id = await save()
+    await A.api.post(`/aip/admin/updates/${id}/publish`)
+    return id
+  }, 'Published. Investors are being notified.').then(show).catch(() => {}))
 })()

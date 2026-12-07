@@ -97,8 +97,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
 /* Notice strip above the sign-in screen */
-.mock { background: #000; color: rgba(255, 255, 255, .78); font-size: .75rem; text-align: center; padding: .45rem 1rem; letter-spacing: .01em; }
-.mock strong { color: #fff; font-weight: 600; }
 
 /* Utilities */
 .small { font-size: .78rem; color: var(--muted); line-height: 1.55; }

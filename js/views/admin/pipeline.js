@@ -1,31 +1,31 @@
-/* Admin: Enquiry pipeline from the Early Partners form, with the enquiry detail drawer. */
+/* Admin: Enquiry pipeline from the Early Partners form. /aip/admin/enquiries. */
 ;(() => {
   const A = window.Aip
   const D = A.D
   const S = A.S
-  const { esc, date, DASH } = A.f
-  const { stats, toolbar, field, textarea, drawer, closeDrawer, toast, formDrawer, panel, empty } = A.ui
+  const { esc, date, label, DASH } = A.f
+  const { stats, toolbar, field, textarea, drawer, closeDrawer, panel, empty } = A.ui
 
   A.page('admin', 'pipeline', {
     title: 'Enquiry pipeline',
     render() {
+      if (!S.loading && D.enquiries === null) return `<section class="panel">${empty('The pipeline is for investor relations', 'Your Aip role can&rsquo;t see enquiries. An Owner can change this in Team and roles.', { icon: 'people' })}</section>`
+      const list = D.enquiries || []
       const col = (st) => {
-        const list = D.enquiries.filter((e) => e.stage === st)
-        return `<div class="col"><h3>${st}<span>${list.length}</span></h3>${list.map((e) => `<div class="card" data-action="enquiry" data-id="${e.id}" tabindex="0" role="button"><div class="t">${e.name}</div><div class="s">${e.category} &middot; ${e.interest}</div><div class="s">${e.range}</div><div class="f"><span>${e.owner}</span><span>${date(e.date)}</span></div></div>`).join('') || '<p class="none">None</p>'}</div>`
+        const here = list.filter((e) => e.stage === st)
+        return `<div class="col"><h3>${label(st)}<span>${here.length}</span></h3>${here.map((e) => `<div class="card" data-action="enquiry" data-id="${e.id}" tabindex="0" role="button"><div class="t">${esc(e.name)}</div><div class="s">${esc([e.investor_type && label(e.investor_type), e.organisation].filter(Boolean).join(' · ') || e.email)}</div>${e.amount_band ? `<div class="s">${esc(e.amount_band)}</div>` : ''}<div class="f"><span>${esc(e.owner_name || 'Unassigned')}</span><span>${date(e.created_at)}</span></div></div>`).join('') || '<p class="none">None</p>'}</div>`
       }
-      const open = D.enquiries.filter((e) => !['Funds received', 'Declined'].includes(e.stage))
-      const funded = D.enquiries.filter((e) => e.stage === 'Funds received').length
-      const age = open.length ? Math.round(open.reduce((a, e) => a - A.f.daysTo(e.date), 0) / open.length) : null
-      const board = S.loading
-        ? panel('Enquiries', '')
-        : D.enquiries.length
-          ? `<div class="board">${D.stages.map(col).join('')}</div>`
-          : `<section class="panel">${empty('No enquiries yet', 'Interest from the Early Partners form on the website lands here. You can also add enquiries received by phone or email.', { icon: 'people', action: '<button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>' })}</section>`
-      return toolbar(`${D.enquiries.length ? '<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export</button>' : ''}<button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>`) +
+      const open = list.filter((e) => !['funds_received', 'declined'].includes(e.stage))
+      const funded = list.filter((e) => e.stage === 'funds_received').length
+      const age = open.length ? Math.round(open.reduce((a, e) => a - A.f.daysTo(e.created_at), 0) / open.length) : null
+      const board = S.loading ? panel('Enquiries', '')
+        : list.length ? `<div class="board">${D.stages.map(col).join('')}</div>`
+          : `<section class="panel">${empty('No enquiries yet', 'Interest from the Early Partners form on corp.ardena.co.ke lands here, and the team is emailed.', { icon: 'people' })}</section>`
+      return toolbar('') +
         stats([
           ['Open enquiries', String(open.length), 'Not yet funded or declined'],
-          ['New, unassigned', String(D.enquiries.filter((e) => e.stage === 'New').length), 'Reply within 2 business days'],
-          ['Funds received', String(funded), D.enquiries.length ? `${Math.round((funded / D.enquiries.length) * 100)}% of all enquiries` : ''],
+          ['New', String(list.filter((e) => e.stage === 'new').length), 'Reply within 2 business days'],
+          ['Funds received', String(funded), list.length ? `${Math.round((funded / list.length) * 100)}% of all enquiries` : ''],
           ['Average age', age === null ? DASH : age + ' days', 'Of open enquiries'],
         ]) +
         `${board}
@@ -34,39 +34,36 @@
   })
 
   A.action('enquiry', (el, d) => {
-    const q = D.enquiries.find((x) => x.id === d.id)
+    const q = (D.enquiries || []).find((x) => String(x.id) === d.id)
     if (!q) return
-    const ed = drawer(esc(q.name), `${q.category} &middot; received ${date(q.date)}`,
-      `<div class="section-label">From the website form</div>
-       <dl class="spec"><div><dt>Country</dt><dd>${q.country}</dd></div><div><dt>Discussion range</dt><dd>${q.range}</dd></div><div><dt>Interest</dt><dd>${q.interest}</dd></div><div><dt>Acknowledged non-binding</dt><dd>Yes</dd></div><div><dt>Privacy consent</dt><dd>Yes</dd></div></dl>
+    const owners = D.team.filter((a) => a.is_active && a.aip_role !== 'none')
+    const ed = drawer(esc(q.name), `${q.investor_type ? label(q.investor_type) + ' &middot; ' : ''}received ${date(q.created_at)}`,
+      `<div class="section-label">From the enquiry</div>
+       <dl class="spec"><div><dt>Email</dt><dd>${esc(q.email)}</dd></div><div><dt>Phone</dt><dd>${esc(q.phone) || DASH}</dd></div><div><dt>Organisation</dt><dd>${esc(q.organisation) || DASH}</dd></div><div><dt>Amount</dt><dd>${esc(q.amount_band) || DASH}</dd></div><div><dt>Source</dt><dd>${label(q.source)}</dd></div></dl>
+       ${q.message ? `<div class="section-label">Message</div><div class="panel-body" style="padding-top:0"><p class="small" style="white-space:pre-wrap;font-size:.84rem">${esc(q.message)}</p></div>` : ''}
+       ${q.notes ? `<div class="section-label">Notes so far</div><div class="panel-body" style="padding-top:0"><p class="small" style="white-space:pre-wrap">${esc(q.notes)}</p></div>` : ''}
        <div class="section-label">Handling</div>
        <div class="panel-body form" style="padding-top:.25rem">
-         ${field('Stage', A.ctl.select({ id: 'stg', options: D.stages, value: q.stage }), 'stg-btn')}
-         ${field('Owner', A.ctl.select({ id: 'own', options: ['Unassigned', ...D.admins.map((a) => a.name)], value: q.owner }), 'own-btn')}
-         ${field('Next follow-up', A.ctl.date({ id: 'fup', value: '' }), 'fup-btn')}
-         ${field('Notes', textarea('nt', q.note), 'nt')}
+         ${field('Stage', A.ctl.select({ id: 'stg', options: D.stages.map((s) => ({ value: s, label: label(s) })), value: q.stage }), 'stg-btn')}
+         ${field('Owner', A.ctl.select({ id: 'own', options: [{ value: '', label: 'Unassigned' }, ...owners.map((a) => ({ value: String(a.admin_id), label: a.name }))], value: q.owner_admin_id ? String(q.owner_admin_id) : '' }), 'own-btn')}
+         ${field('Add a note', textarea('nt', '', 'style="min-height:5rem"'), 'nt', 'Added to the log with your name and the time')}
          <p class="small">Move to Funds received only after KYC is complete, documents are signed and the transfer has cleared from an account in the investor&rsquo;s own name.</p>
        </div>`,
-      `<button class="btn btn-quiet" data-reply>Email reply</button>${q.stage === 'Funds received' ? '<button class="btn btn-line" data-convert>Add to investors</button>' : ''}<button class="btn btn-primary" data-save>Save</button>`)
-    ed.querySelector('[data-save]').addEventListener('click', () => {
-      q.stage = ed.querySelector('#stg').value
-      q.owner = ed.querySelector('#own').value
-      q.note = ed.querySelector('#nt').value
-      const fup = ed.querySelector('#fup').value
-      closeDrawer(); A.refresh()
-      toast(`${q.name} saved in ${q.stage}${fup ? ', follow up ' + date(fup) : ''}`)
+      `<a class="btn btn-quiet" href="mailto:${esc(q.email)}">Email</a>${q.investor_id ? '' : '<button class="btn btn-line" data-convert>Invite as investor</button>'}<button class="btn btn-primary" data-save>Save</button>`)
+    const save = ed.querySelector('[data-save]')
+    save.addEventListener('click', () => {
+      const body = { stage: ed.querySelector('#stg').value }
+      const own = ed.querySelector('#own').value
+      if (own) body.owner_admin_id = Number(own)
+      const note = ed.querySelector('#nt').value.trim()
+      if (note) body.note = note
+      A.run(save, () => A.api.patch(`/aip/admin/enquiries/${q.id}`, body), `${q.name} saved in ${label(body.stage)}`)
+        .then(() => { closeDrawer(); A.reload() }).catch(() => {})
     })
-    ed.querySelector('[data-reply]').addEventListener('click', () => toast('Reply template opened: thank you, next steps, non-binding reminder'))
     const cv = ed.querySelector('[data-convert]')
-    if (cv) cv.addEventListener('click', () => { closeDrawer(); toast('Investor record created. Send the portal invitation from Investors.') })
+    if (cv) cv.addEventListener('click', () => {
+      A.run(cv, () => A.api.post(`/aip/admin/enquiries/${q.id}/convert`), `${q.name} added to investors and invited by email`)
+        .then(() => { closeDrawer(); A.reload() }).catch(() => {})
+    })
   })
-
-  A.action('addEnquiry', () => formDrawer('Add enquiry', 'For interest received outside the website form.', [
-    ['Name', 'input'],
-    ['Category', 'select', ['Individual investor', 'Angel investor', 'Strategic investor', 'Institutional investor', 'Other']],
-    ['Email', 'input'],
-    ['Discussion range', 'select', ['Below KSh 100,000', 'KSh 100,000 to 250,000', 'KSh 250,000 to 500,000', 'KSh 500,000 to 1,000,000', 'Above KSh 1,000,000', 'Prefer not to disclose']],
-    ['Date received', 'date', D.today],
-    ['Notes', 'textarea'],
-  ], 'Add to pipeline', 'Enquiry added'))
 })()
