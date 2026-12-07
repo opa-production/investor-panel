@@ -1,24 +1,36 @@
-/* Sign in: role choice, email and password, then a two-step code. */
+/*
+ * Sign in. One form for everyone: the account decides the role.
+ * Ardena admins use their existing Ardena admin email and password; investors
+ * use the account created from their invitation. Both then enter a 6-digit
+ * code sent by email (and SMS where a verified number is on file).
+ * Real build: POST /api/v1/aip/auth/login, then /api/v1/aip/auth/verify-otp (docs/API.md).
+ */
 ;(() => {
   const A = window.Aip
+  const D = A.D
   const S = A.S
+  const { esc } = A.f
+
+  /* Mock only. The backend decides this by looking the email up in admins first, then investors. */
+  const roleFor = (email) => {
+    const e = email.trim().toLowerCase()
+    return D.admins.some((a) => a.email === e) || /@ardena\.co\.ke$/.test(e) ? 'admin' : 'investor'
+  }
 
   A.loginView = () => {
-    const admin = S.loginRole === 'admin'
     const code = S.step === 'code'
     const form = code
-      ? `<div><h2>Enter your code</h2><p class="small mt-1">Open your authenticator app and enter the six-digit code for Aip.</p></div>
+      ? `<div><h2>Enter your code</h2><p class="small mt-1">We sent a six-digit code to <strong>${esc(S.loginEmail || 'your email')}</strong>${S.loginRole === 'admin' ? ' and your verified phone' : ''}. It expires in 5 minutes.</p></div>
         <div class="field"><label for="code">Six-digit code</label><input id="code" class="input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus /></div>
         <button class="btn btn-primary btn-lg btn-full">Verify and sign in</button>
-        <button type="button" class="link" data-action="loginBack" style="justify-self:start">Use a different account</button>`
-      : `<div><h2>Sign in to Aip</h2><p class="small mt-1">${admin ? 'Company administrators' : 'Shareholders and note holders'}</p></div>
-        <div class="seg-toggle" role="group" aria-label="Sign in as"><button type="button" aria-pressed="${!admin}" data-action="loginRole" data-role="investor">Investor</button><button type="button" aria-pressed="${admin}" data-action="loginRole" data-role="admin">Admin</button></div>
-        <div class="field"><label for="em">Email</label><input id="em" class="input" type="email" autocomplete="username" value="${admin ? 'deon@ardena.co.ke' : 'amina.w@example.com'}" required /></div>
+        <div style="display:flex;justify-content:space-between"><button type="button" class="link" data-action="loginBack">Use a different account</button><button type="button" class="link" data-action="toast" data-msg="A new code is on its way">Resend code</button></div>`
+      : `<div><h2>Sign in to Aip</h2><p class="small mt-1">Shareholders, note holders and Ardena admins</p></div>
+        <div class="field"><label for="em">Email</label><input id="em" class="input" type="email" autocomplete="username" value="${esc(S.loginEmail || 'amina.w@example.com')}" required /></div>
         <div class="field"><label for="pw">Password</label><input id="pw" class="input" type="password" autocomplete="current-password" value="sample-password" required /></div>
         <button class="btn btn-primary btn-lg btn-full">Continue</button>
-        <div style="display:flex;justify-content:space-between"><button type="button" class="link" data-action="toast" data-msg="Reset link sent if the account exists">Forgot password</button><span class="small">Invitation only</span></div>`
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap"><button type="button" class="link" data-action="toast" data-msg="If the account exists, a reset link is on its way">Forgot password</button><span class="small">Admins use their Ardena admin login</span></div>`
 
-    return `<div class="mock"><strong>Mockup.</strong> Sample data only. Any email and password work; any six digits pass the code step.</div>
+    return `<div class="mock"><strong>Mockup.</strong> Sample data only. Any password works. An @ardena.co.ke email opens the admin side, any other email the investor side. Any six digits pass the code step.</div>
     <div class="login">
       <div class="login-brand">
         <div class="brand"><b>Aip</b><span>Ardena investor portal</span></div>
@@ -29,19 +41,20 @@
     </div>`
   }
 
-  A.action('loginRole', (el, d) => { S.loginRole = d.role; A.render() })
   A.action('loginBack', () => { S.step = 'login'; A.render() })
 
   A.onSubmit('login', (f) => {
     if (S.step === 'login') {
       if (!f.checkValidity()) { f.reportValidity(); return }
+      S.loginEmail = f.querySelector('#em').value.trim()
+      S.loginRole = roleFor(S.loginEmail)
       S.step = 'code'
       A.render()
       document.getElementById('code').focus()
       return
     }
     const c = f.querySelector('#code')
-    if (!/^\d{6}$/.test(c.value)) { c.setCustomValidity('Enter the six digits from your authenticator app.'); c.reportValidity(); c.setCustomValidity(''); return }
+    if (!/^\d{6}$/.test(c.value)) { c.setCustomValidity('Enter the six digits we sent you.'); c.reportValidity(); c.setCustomValidity(''); return }
     S.role = S.loginRole
     S.step = 'login'
     try { sessionStorage.setItem('aip-role', S.role) } catch (e) { /* ignore */ }

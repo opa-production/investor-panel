@@ -11,7 +11,7 @@
     title: 'Profile and security',
     render() {
       const i = me()
-      return toolbar('<button class="btn btn-quiet" data-action="editProfile">Request a change</button>') +
+      return toolbar('<button class="btn btn-orange" data-action="editProfile">Request a change</button>') +
         stats([
           ['Identity checks', i.kyc, 'Completed before your investment'],
           ['Two-step sign-in', 'On', 'Required for every investor'],
@@ -20,7 +20,7 @@
         ]) +
         `<div class="grid g2">
           ${panel('Your details', `<dl class="spec"><div><dt>Name on register</dt><dd>${i.name}</dd></div><div><dt>Email</dt><dd>${i.email}</dd></div><div><dt>Phone</dt><dd>${i.phone}</dd></div><div><dt>Country of residence</dt><dd>${i.country}</dd></div><div><dt>Investor category</dt><dd>${i.type}</dd></div><div><dt>Identity checks</dt><dd>${tag(i.kyc)}</dd></div></dl>`, { sub: 'Changes to the register need a signed request' })}
-          ${panel('Security', toggle('Two-step sign-in', 'Required. A code from your authenticator app each time you sign in', true, 'disabled') +
+          ${panel('Security', toggle('Two-step sign-in', 'Required. A six-digit code by email each time you sign in', true, 'disabled') +
             `<div class="toggle"><div>Active sessions<div class="s">This browser, Nairobi, signed in today</div></div><button class="btn btn-quiet" data-action="toast" data-msg="Other sessions signed out">Sign out others</button></div>
              <div class="toggle"><div>Password<div class="s">Last changed 12 March 2027</div></div><button class="btn btn-quiet" data-action="toast" data-msg="Password reset link sent">Change</button></div>`)}
         </div>

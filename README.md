@@ -8,6 +8,13 @@ A clickable mockup of one portal with two roles, investors and admins. All data 
 
 Double-click `index.html`. No install and no server are needed.
 
+## Backend
+
+- [docs/BACKEND.md](docs/BACKEND.md): what opabackend needs (tables, sign-in, roles, storage, jobs).
+- [docs/API.md](docs/API.md): every endpoint the portal calls, page by page.
+
+There is one sign-in form. The backend decides the role from the account: Ardena admins sign in with their existing Ardena admin login, investors with their invitation account.
+
 ## Deploy
 
 Aip is static files, so any static host works (Vercel, Netlify, Cloudflare Pages). Point the `aip` record on ardena.co.ke at the host and serve the repository root. Pages carry `noindex, nofollow`, so search engines will not list it.

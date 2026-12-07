@@ -203,17 +203,23 @@ window.Aip.D = {
     { investor: 'Peter Mwangi', item: 'Sanctions and PEP screening', status: 'Clear' },
   ],
 
+  /*
+   * Aip has no admin accounts of its own. These are existing Ardena admin
+   * accounts (the admins table). aipRole is derived from ardenaRole unless an
+   * Owner overrides it; see docs/BACKEND.md.
+   */
   admins: [
-    { name: 'Deon Orina', email: 'deon@ardena.co.ke', role: 'Owner', twoFactor: true, lastActive: '2027-07-15' },
-    { name: 'Kelvin Mukaria', email: 'kelvin@ardena.co.ke', role: 'Investor relations', twoFactor: true, lastActive: '2027-07-15' },
-    { name: 'Isaac Muchuma', email: 'isaac@ardena.co.ke', role: 'Finance', twoFactor: true, lastActive: '2027-07-12' },
-    { name: 'Joan Muse', email: 'joan@ardena.co.ke', role: 'Viewer', twoFactor: false, lastActive: '2027-06-30' },
+    { name: 'Deon Orina', email: 'deon@ardena.co.ke', ardenaRole: 'super_admin', role: 'Owner', twoFactor: true, lastActive: '2027-07-15' },
+    { name: 'Kelvin Mukaria', email: 'kelvin@ardena.co.ke', ardenaRole: 'manager', role: 'Investor relations', twoFactor: true, lastActive: '2027-07-15' },
+    { name: 'Isaac Muchuma', email: 'isaac@ardena.co.ke', ardenaRole: 'finance', role: 'Finance', twoFactor: true, lastActive: '2027-07-12' },
+    { name: 'Joan Muse', email: 'joan@ardena.co.ke', ardenaRole: 'customer_service', role: 'No access', twoFactor: true, lastActive: '2027-06-30' },
   ],
   roles: [
-    { role: 'Owner', can: 'Everything, including user management, cap table changes and publishing.' },
-    { role: 'Investor relations', can: 'Pipeline, investors, updates, messages, meetings and votes. Cannot change the cap table.' },
-    { role: 'Finance', can: 'Funds, transactions, financials, metrics and documents. Publishing needs Owner approval.' },
-    { role: 'Viewer', can: 'Read-only access to everything except KYC files.' },
+    { role: 'Owner', from: 'super_admin, general_admin', can: 'Everything, including access overrides, cap table changes and publishing.' },
+    { role: 'Investor relations', from: 'manager', can: 'Pipeline, investors, updates, messages, meetings and votes. Cannot change the cap table.' },
+    { role: 'Finance', from: 'finance', can: 'Funds, transactions, financials, metrics and documents. Publishing needs Owner approval.' },
+    { role: 'Viewer', from: 'Override only', can: 'Read-only access to everything except KYC files.' },
+    { role: 'No access', from: 'customer_service', can: 'Cannot sign in to Aip unless an Owner grants a role.' },
   ],
 
   audit: [

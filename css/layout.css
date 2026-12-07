@@ -11,10 +11,6 @@
 .login-form .corner { position: absolute; top: 1.25rem; right: 1.25rem; width: 2.5rem; height: 2.5rem; }
 .login-form form { width: 100%; max-width: 24rem; display: grid; gap: 1.25rem; }
 .login-form h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.035em; }
-.seg-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--strong); }
-.seg-toggle button { border: 0; background: transparent; padding: .8rem; font-weight: 600; font-size: .85rem; cursor: pointer; }
-.seg-toggle button + button { border-left: 1px solid var(--strong); }
-.seg-toggle button[aria-pressed="true"] { background: var(--invert); color: var(--on-invert); }
 
 /* Wordmark */
 .brand b { font-weight: 700; font-size: 1.35rem; letter-spacing: -0.04em; }
@@ -49,6 +45,9 @@
 .top-icons { display: flex; gap: .5rem; align-items: center; }
 @media (max-width: 860px) { .top-actions { order: 3; width: 100%; } }
 .top .icon-btn { width: 2.5rem; height: 2.5rem; position: relative; }
+.top-icons .icon-btn, .login-form .corner { border: 0; background: transparent; color: var(--muted); transition: color .2s, background-color .2s; }
+.top-icons .icon-btn:hover, .login-form .corner:hover { color: var(--text); background: var(--hover); }
+.top-icons .icon-btn svg.i { width: 1.2rem; height: 1.2rem; }
 .icon-btn .dot { position: absolute; top: .45rem; right: .5rem; width: .5rem; height: .5rem; background: var(--blue); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
 
 .page { padding: 1.75rem 1.5rem 4rem; max-width: 84rem; }

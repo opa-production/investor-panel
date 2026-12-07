@@ -22,13 +22,13 @@
   const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
   /* ---------- Markup ---------- */
-  ctl.select = ({ id, options, value }) => {
+  ctl.select = ({ id, options, value, change = '', label = '' }) => {
     const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
     const cur = opts.find((o) => o.value === value) || opts[0]
     return `<div class="dd">
-      <button type="button" class="dd-btn" id="${id}-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list"><span class="dd-val">${esc(cur.label)}</span>${CHEV}</button>
+      ${label ? `<label class="sr" for="${id}-btn">${esc(label)}</label>` : ''}<button type="button" class="dd-btn" id="${id}-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list"><span class="dd-val">${esc(cur.label)}</span>${CHEV}</button>
       <ul class="dd-list" id="${id}-list" role="listbox" hidden>${opts.map((o) => `<li role="option" tabindex="-1" data-value="${esc(o.value)}" aria-selected="${o.value === cur.value}">${esc(o.label)}</li>`).join('')}</ul>
-      <input type="hidden" id="${id}" value="${esc(cur.value)}" />
+      <input type="hidden" id="${id}" value="${esc(cur.value)}"${change ? ` data-change="${change}"` : ''} />
     </div>`
   }
 

@@ -66,6 +66,7 @@
     if (p !== want || !A.pages[role][route]) { location.hash = `#/${want}/${want === 'a' ? 'dashboard' : 'overview'}`; return }
     app.innerHTML = shell(role, route, param)
     document.title = `${A.pages[role][route].title} | Aip`
+    A.shared.scrollThread()
     if (!opts.keep) window.scrollTo(0, 0)
   }
   A.render = render
