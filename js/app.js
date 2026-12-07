@@ -1,6 +1,7 @@
 /*
  * Aip app: shell, hash router and event wiring. Loaded last.
  * Routes: #/i/<page>[/<param>] for investors, #/a/<page>[/<param>] for admins.
+ * Official address: https://aip.ardena.co.ke
  */
 ;(() => {
   const A = window.Aip
@@ -8,32 +9,50 @@
   const S = A.S
   const { date } = A.f
   const { me } = A.q
+  const { icon } = A.ui
   const app = document.getElementById('app')
+
+  /* ---------- Theme ---------- */
+  const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+  A.themeButton = (cls = '') => {
+    const dark = theme() === 'dark'
+    return `<button class="icon-btn ${cls}" data-action="theme" aria-label="Switch to ${dark ? 'light' : 'dark'} mode" title="${dark ? 'Light' : 'Dark'} mode">${icon(dark ? 'sun' : 'moon')}</button>`
+  }
+
+  const notifications = () => (S.role === 'admin' ? D.adminNotifications : D.notifications)
 
   function shell(role, route, param) {
     const admin = role === 'admin'
     const prefix = admin ? 'a' : 'i'
     const page = A.pages[role][route]
     const user = admin ? D.admins[0] : me()
+    S.toolbar = ''
+    const body = page.render(param)
     const nav = A.nav[role].map(([group, items]) => `<h4>${group}</h4>${items.map(([id, label, badge]) => {
       const k = badge ? badge() : 0
       return `<a href="#/${prefix}/${id}"${id === route ? ' aria-current="page"' : ''}><span>${label}</span>${k ? `<span class="count" aria-label="${k} waiting">${k}</span>` : ''}</a>`
     }).join('')}`).join('')
+    const unread = S.notifsSeen ? 0 : notifications().length
 
     return `<div class="shell">
       <aside class="side${S.menu ? ' open' : ''}" id="side">
         <div class="side-head"><div class="brand"><b>Aip</b><span>${admin ? 'Ardena admin' : 'Ardena investor portal'}</span></div></div>
         <nav class="nav" aria-label="Aip">${nav}</nav>
-        <div class="side-foot"><div class="who">${user.name}<span>${admin ? user.role : user.type}</span></div><button class="btn btn-dark" data-action="signout">Sign out</button></div>
+        <div class="side-foot"><div class="who">${user.name}<span>${admin ? user.role : user.type}</span></div><button class="signout" data-action="signout">${icon('logout')}Sign out</button></div>
       </aside>
       <div class="main">
         <div class="mock"><strong>Mockup.</strong> Sample data only. Nothing here describes real investors or real company figures.</div>
-        <div class="top">
-          <button class="btn btn-quiet menu-btn" data-action="menu" aria-controls="side" aria-expanded="${S.menu}">Menu</button>
-          <div class="crumb">${admin ? 'Admin' : 'Aip'} / <strong>${page.title}</strong></div>
-          <div class="top-actions">${admin ? '<button class="btn btn-quiet" data-action="preview">View as investor</button>' : `<button class="btn btn-quiet" data-action="notifs">Notifications (${D.notifications.length})</button>`}</div>
-        </div>
-        <main class="page" id="main">${page.render(param)}</main>
+        <header class="top">
+          <button class="icon-btn menu-btn" data-action="menu" aria-controls="side" aria-expanded="${S.menu}" aria-label="Menu">${icon('menu')}</button>
+          <h1 class="top-title">${page.title}</h1>
+          ${S.toolbar ? `<div class="top-actions">${S.toolbar}</div>` : ''}
+          <div class="top-icons">
+            ${admin ? '<button class="btn btn-quiet" data-action="preview">View as investor</button>' : ''}
+            ${A.themeButton()}
+            <button class="icon-btn" data-action="notifs" aria-label="Notifications${unread ? `, ${unread} new` : ''}" title="Notifications">${icon('bell')}${unread ? '<span class="dot"></span>' : ''}</button>
+          </div>
+        </header>
+        <main class="page" id="main">${body}</main>
       </div>
     </div>`
   }
@@ -79,19 +98,31 @@
   A.action('go', (el, d) => { location.hash = d.href })
   A.action('menu', () => { S.menu = !S.menu; A.refresh() })
   A.action('settingToggled', (el, d) => A.ui.toast(`${d.label}: ${el.checked ? 'on' : 'off'}`))
+  A.action('theme', () => {
+    const next = theme() === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('aip-theme', next) } catch (e) { /* ignore */ }
+    A.refresh()
+    const btn = document.querySelector('[data-action="theme"]')
+    if (btn) btn.focus()
+  })
   A.action('signout', () => {
-    S.role = null; S.step = 'login'
+    S.role = null; S.step = 'login'; S.notifsSeen = false
     try { sessionStorage.removeItem('aip-role') } catch (e) { /* ignore */ }
     history.replaceState(null, '', location.pathname)
     render()
   })
   A.action('preview', () => {
-    S.role = 'investor'
+    S.role = 'investor'; S.notifsSeen = false
     try { sessionStorage.setItem('aip-role', 'investor') } catch (e) { /* ignore */ }
     location.hash = '#/i/overview'
     A.ui.toast('Viewing as Amina Wanjiru. Sign out to return.')
   })
-  A.action('notifs', () => A.ui.drawer('Notifications', '', `<ul class="rows">${D.notifications.map((x) => `<li><div class="s" style="margin:0;color:var(--charcoal)">${x.text}</div><div class="r small">${date(x.date)}</div></li>`).join('')}</ul>`))
+  A.action('notifs', () => {
+    S.notifsSeen = true
+    A.refresh()
+    A.ui.drawer('Notifications', `${notifications().length} this week`, `<ul class="rows">${notifications().map((x) => `<li><div class="s" style="margin:0;color:var(--text)">${x.text}</div><div class="r small">${date(x.date)}</div></li>`).join('')}</ul>`)
+  })
 
   render()
 })()

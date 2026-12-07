@@ -15,7 +15,7 @@
       return `<div class="msg ${mine ? 'me' : ''}"><div class="m">${esc(admin && m.me ? 'Amina Wanjiru' : m.from)} &middot; ${m.date}</div><p>${esc(m.text)}</p></div>`
     }).join('')
     return `<div class="grid g-12">
-      ${panel('Conversations', list, { action: admin ? '' : '<button class="btn btn-quiet" data-action="newThread">New message</button>' })}
+      ${panel('Conversations', list)}
       ${panel(th.subject, `<div class="thread">${msgs}</div><form class="composer" data-form="send" data-id="${th.id}"><label class="sr" for="reply">Reply</label><textarea id="reply" class="textarea" placeholder="Write a reply" required></textarea><button class="btn btn-primary">Send</button></form>`, { sub: admin ? 'With Amina Wanjiru' : 'With ' + th.with })}
     </div>`
   }

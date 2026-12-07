@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Aip | Ardena Investor Portal</title>
+  <meta name="description" content="Aip, the Ardena investor portal. Private, invitation only." />
+  <link rel="canonical" href="https://aip.ardena.co.ke/" />
+  <script>
+    /* Theme before first paint: saved choice, else the device setting. */
+    try { var t = localStorage.getItem('aip-theme'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.theme = t } catch (e) {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,6 +18,7 @@
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/charts.css" />
 </head>
 <body>
   <div id="app"></div>
@@ -24,6 +31,7 @@
   <script src="js/core/charts.js"></script>
 
   <!-- Screens shared by both roles -->
+  <script src="js/shared/insights.js"></script>
   <script src="js/shared/reporting.js"></script>
   <script src="js/shared/documents.js"></script>
   <script src="js/shared/meetings.js"></script>

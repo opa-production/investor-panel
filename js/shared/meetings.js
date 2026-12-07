@@ -23,7 +23,7 @@
     const ym = S.calMonth
     const inMonth = ev.filter((e) => e.date.startsWith(ym))
     const nav = `<button class="icon-btn" data-action="calNav" data-dir="-1" aria-label="Previous month">${A.ctl.arrow(-1)}</button><button class="btn btn-quiet" data-action="calToday">Today</button><button class="icon-btn" data-action="calNav" data-dir="1" aria-label="Next month">${A.ctl.arrow(1)}</button>`
-    const legend = `<div class="legend cal-legend">${Object.keys(KIND).filter((k) => admin || k !== 'filing').map((k) => `<span><i class="k-${k}"></i>${KIND[k]}</span>`).join('')}</div>`
+    const legend = `<div class="legend cal-legend">${Object.keys(KIND).filter((k) => admin || k !== 'filing').map((k) => `<span><i class="sw k-${k}"></i>${KIND[k]}</span>`).join('')}</div>`
     return `<div class="grid g-21">
       ${panel(month(ym), A.ctl.calendar(ym, ev) + legend, { action: nav })}
       ${panel('This month', inMonth.length ? `<ul class="rows">${inMonth.map((e) => `<li><div><div class="t">${e.title}</div><div class="s">${KIND[e.kind]} &middot; ${e.detail}</div></div><div class="r"><strong>${date(e.date)}</strong>${daysTo(e.date) >= 0 ? `<div class="small">in ${daysTo(e.date)} days</div>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nothing scheduled this month.</p>')}
@@ -43,8 +43,8 @@
     }
     const meeting = (m) => `<li><div><div class="t">${m.title}</div><div class="s">${date(m.date)} at ${m.time} &middot; ${m.place}</div><ol class="s mt-1" style="list-style:decimal;padding-left:1.1rem">${m.agenda.map((a) => `<li>${a}</li>`).join('')}</ol>${m.status === 'Scheduled' && !admin ? `<div class="actions mt-2"><button class="btn btn-quiet" data-action="toast" data-msg="Attendance confirmed. A calendar invitation is on its way.">Confirm attendance</button><button class="btn btn-quiet" data-action="toast" data-msg="Calendar file downloaded">Add to calendar</button></div>` : ''}</div><div class="r">${tag(m.status)}</div></li>`
     return sh.calendar(admin) + `<div class="grid g-12">
-      ${panel('Meetings', `<ul class="rows">${D.meetings.map(meeting).join('')}</ul>`, { action: admin ? '<button class="btn btn-quiet" data-action="newMeeting">Schedule</button>' : '' })}
-      ${panel('Resolutions and votes', `<ul class="rows">${D.resolutions.map(vote).join('')}</ul>`, { sub: 'Written resolutions need the majority set by the Companies Act, 2015 and the articles.', action: admin ? '<button class="btn btn-primary" data-action="newResolution">New resolution</button>' : '' })}
+      ${panel('Meetings', `<ul class="rows">${D.meetings.map(meeting).join('')}</ul>`, {})}
+      ${panel('Resolutions and votes', `<ul class="rows">${D.resolutions.map(vote).join('')}</ul>`, { sub: 'Written resolutions need the majority set by the Companies Act, 2015 and the articles.' })}
     </div>`
   }
 

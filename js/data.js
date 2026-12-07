@@ -18,6 +18,28 @@ window.Aip.D = {
     reportingCadence: 'Monthly update, quarterly financials, annual audited accounts',
   },
 
+  portalUrl: 'https://aip.ardena.co.ke',
+
+  /* Monthly history behind the charts, January to June 2027. The last two values match metrics[].prev and .value. */
+  months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+  metricSeries: {
+    bookings: [212, 248, 281, 318, 356, 412],
+    active: [120, 131, 146, 160, 171, 188],
+    listed: [176, 190, 205, 221, 240, 264],
+    gbv: [3800000, 4450000, 5100000, 5600000, 6380000, 7420000],
+    revenue: [380000, 455000, 560000, 640000, 812000, 960000],
+    partners: [88, 95, 104, 113, 122, 131],
+    markets: [2, 2, 3, 3, 4, 4],
+  },
+  /* Spending from the Round 1 account by month. Totals the budget actuals. */
+  roundSpend: [{ m: 'Apr', amount: 912000 }, { m: 'May', amount: 1003000 }, { m: 'Jun', amount: 1096000 }],
+
+  adminNotifications: [
+    { date: '2027-07-14', text: 'New enquiry from Faith Achieng (Individual investor).' },
+    { date: '2027-07-12', text: 'New enquiry from Coastline Logistics Ltd (Strategic investor).' },
+    { date: '2027-07-11', text: 'Peter Mwangi: proof of address still missing.' },
+  ],
+
   rounds: [
     { id: 'r1', name: 'Early Partners Round 1', instrument: 'Ordinary shares', opened: '2027-01-10', closed: '2027-03-31', target: 6000000, raised: 5200000, price: 40, preMoney: 44800000, status: 'Closed', investors: 6 },
     { id: 'r2', name: 'Convertible Notes 2027', instrument: 'Convertible note', opened: '2027-06-01', closed: null, target: 5000000, raised: 1500000, price: null, discount: '20%', cap: 'KSh 90,000,000', status: 'Open', investors: 2 },

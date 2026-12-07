@@ -1,10 +1,11 @@
-/* Admin: Dashboard. What needs doing today, rounds, engagement and activity. */
+/* Admin: Dashboard. KPIs, raising and pipeline charts, then what needs doing. */
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { kes, date, daysTo } = A.f
+  const { kes, kesShort, date, daysTo } = A.f
   const { sum } = A.q
-  const { stats, panel, ph, table, tag, bar } = A.ui
+  const { stats, panel, table, tag, toolbar } = A.ui
+  const I = A.insights
 
   const item = (href, title, sub, status) => `<li class="click" data-action="go" data-href="${href}" role="button" tabindex="0"><div><div class="t">${title}</div><div class="s">${sub}</div></div><div class="r">${tag(status)}</div></li>`
 
@@ -24,21 +25,19 @@
         ...D.updates.filter((u) => u.status === 'Draft').map((u) => item('#/a/updates', `${u.title} is a draft`, `Scheduled for ${date(u.date)}.`, 'Draft')),
       ].join('')
 
-      return ph('Dashboard', `Investor relations at a glance, ${date(D.today)}.`, '<a class="btn btn-quiet" href="#/a/updates/new">Write update</a><a class="btn btn-primary" href="#/a/pipeline">Open pipeline</a>') +
+      return toolbar('<a class="btn btn-quiet" href="#/a/updates/new">Write update</a><a class="btn btn-primary" href="#/a/pipeline">Open pipeline</a>') +
         stats([
-          ['Raised to date', kes(raised), `Across ${D.rounds.length} rounds`],
+          ['Raised to date', kesShort(raised), `Across ${D.rounds.length} rounds`],
           ['Investors', String(D.investors.length), `${active} active on Aip`],
           ['New enquiries', String(fresh), 'From the Early Partners form'],
-          ['Cash runway', (D.company.cash / D.company.monthlyBurn).toFixed(1) + ' months', kes(D.company.cash) + ' in the bank'],
+          ['Cash runway', (D.company.cash / D.company.monthlyBurn).toFixed(1) + ' months', kesShort(D.company.cash) + ' in the bank'],
         ]) +
-        `<div class="grid g-21 mt-2">
+        `<div class="grid g3">${I.roundsProgress()}${I.pipelineStages()}${I.cash()}</div>
+        <div class="grid g-21">
           ${panel('Needs attention', `<ul class="rows">${attention}</ul>`)}
-          ${panel('Rounds', `<ul class="rows">${D.rounds.map((r) => `<li><div style="flex:1"><div class="t">${r.name}</div><div class="s">${r.instrument} &middot; ${kes(r.raised)} of ${kes(r.target)}</div><div class="mt-1">${bar(r.raised, r.target, 'blue')}</div></div><div class="r">${tag(r.status)}</div></li>`).join('')}</ul>`, { action: '<a class="btn btn-quiet" href="#/a/rounds">Cap table</a>' })}
-        </div>
-        <div class="grid g2">
-          ${panel('Portal engagement', table(['Investor', 'Last sign-in', 'June update'], D.investors.map((i) => `<tr><td>${i.name}</td><td>${i.lastLogin ? date(i.lastLogin) : '<span class="muted">Never</span>'}</td><td>${tag(i.access === 'Active' ? 'Read' : 'Pending')}</td></tr>`)))}
           ${panel('Recent activity', `<ul class="rows">${D.audit.slice(0, 6).map((a) => `<li><div><div class="t" style="font-weight:500">${a.what}</div><div class="s">${a.who}</div></div><div class="r small">${date(a.when)}</div></li>`).join('')}</ul>`, { action: '<a class="btn btn-quiet" href="#/a/audit">Audit log</a>' })}
-        </div>`
+        </div>` +
+        panel('Investor engagement', table(['Investor', 'Last sign-in', 'June update', 'Access'], D.investors.map((i) => `<tr><td>${i.name}</td><td>${i.lastLogin ? date(i.lastLogin) : '<span class="muted">Never</span>'}</td><td>${tag(i.access === 'Active' ? 'Read' : 'Pending')}</td><td>${tag(i.access)}</td></tr>`)))
     },
   })
 })()

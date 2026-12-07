@@ -2,11 +2,17 @@
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { ph, panel, table } = A.ui
+  const { stats, toolbar, panel, table } = A.ui
 
   A.page('admin', 'audit', {
     title: 'Audit log',
-    render: () => ph('Audit log', 'Every sign-in, download, change and publication, kept for seven years.', '<button class="btn btn-quiet" data-action="toast" data-msg="Audit log exported">Export</button>') +
+    render: () => toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Audit log exported">Export</button>') +
+      stats([
+        ['Events this week', String(D.audit.length), 'Kept for seven years'],
+        ['Investor downloads', String(D.audit.filter((a) => /Downloaded/.test(a.what)).length), 'Watermarked files'],
+        ['Publications', String(D.audit.filter((a) => /Published|Uploaded/.test(a.what)).length), 'Updates and documents'],
+        ['Changes by admins', String(D.audit.filter((a) => !/investor\)/.test(a.who)).length), 'Pipeline, data, access'],
+      ]) +
       panel('Activity', table(['When', 'Who', 'What'], D.audit.map((a) => `<tr><td>${a.when}</td><td>${a.who}</td><td class="wrap">${a.what}</td></tr>`))),
   })
 })()

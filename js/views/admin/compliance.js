@@ -3,11 +3,16 @@
   const A = window.Aip
   const D = A.D
   const { date, daysTo } = A.f
-  const { ph, panel, table, tag, formDrawer } = A.ui
+  const { stats, panel, table, tag, formDrawer } = A.ui
 
   A.page('admin', 'compliance', {
     title: 'KYC and filings',
-    render: () => ph('KYC and filings', 'Investor due diligence and the company filings that follow investment. Dates are examples; confirm each with the company secretary.') +
+    render: () => stats([
+        ['Open filings', String(D.filings.filter((f) => f.status !== 'Done').length), 'Dates are examples; confirm with the company secretary'],
+        ['Due in 30 days', String(D.filings.filter((f) => f.status !== 'Done' && daysTo(f.due) <= 30).length), 'Shown on the dashboard'],
+        ['KYC items missing', String(D.kycChecks.filter((k) => k.status === 'Missing').length), 'Funds wait until complete'],
+        ['Filed this year', String(D.filings.filter((f) => f.status === 'Done').length), 'BRS, KRA and members'],
+      ]) +
       `<div class="grid g2">
         ${panel('KYC checklist: Peter Mwangi', table(['Check', 'Status'], D.kycChecks.map((k) => `<tr><td>${k.item}</td><td>${tag(k.status)}</td></tr>`)), { sub: 'Funds are only accepted once every check is complete.', action: '<button class="btn btn-quiet" data-action="toast" data-msg="Reminder sent to Peter Mwangi">Send reminder</button>' })}
         ${panel('Rules we follow', `<ul class="rows">

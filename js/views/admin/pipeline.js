@@ -3,7 +3,7 @@
   const A = window.Aip
   const D = A.D
   const { esc, date } = A.f
-  const { ph, field, textarea, drawer, closeDrawer, toast, formDrawer } = A.ui
+  const { stats, toolbar, field, textarea, drawer, closeDrawer, toast, formDrawer } = A.ui
 
   A.page('admin', 'pipeline', {
     title: 'Enquiry pipeline',
@@ -12,10 +12,18 @@
         const list = D.enquiries.filter((e) => e.stage === st)
         return `<div class="col"><h3>${st}<span>${list.length}</span></h3>${list.map((e) => `<div class="card" data-action="enquiry" data-id="${e.id}" tabindex="0" role="button"><div class="t">${e.name}</div><div class="s">${e.category} &middot; ${e.interest}</div><div class="s">${e.range}</div><div class="f"><span>${e.owner}</span><span>${date(e.date)}</span></div></div>`).join('')}</div>`
       }
-      return ph('Enquiry pipeline', 'Expressions of interest from the Early Partners form on corp.ardena.co.ke. An enquiry is not a commitment; move it forward only after KYC and signed documents.',
-        '<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export</button><button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>') +
+      const open = D.enquiries.filter((e) => !['Funds received', 'Declined'].includes(e.stage))
+      const funded = D.enquiries.filter((e) => e.stage === 'Funds received').length
+      const age = Math.round(open.reduce((a, e) => a - A.f.daysTo(e.date), 0) / (open.length || 1))
+      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export</button><button class="btn btn-primary" data-action="addEnquiry">Add enquiry</button>') +
+        stats([
+          ['Open enquiries', String(open.length), 'Not yet funded or declined'],
+          ['New, unassigned', String(D.enquiries.filter((e) => e.stage === 'New').length), 'Reply within 2 business days'],
+          ['Funds received', String(funded), `${Math.round((funded / D.enquiries.length) * 100)}% of all enquiries`],
+          ['Average age', age + ' days', 'Of open enquiries'],
+        ]) +
         `<div class="board">${D.stages.map(col).join('')}</div>
-        <p class="small mt-2">Stages: New, Contacted, Due diligence (KYC, source of funds, sanctions screening), Documents sent, Funds received (by bank transfer only, after signing), Declined.</p>`
+        <p class="small">An enquiry is not a commitment. Stages: New, Contacted, Due diligence (KYC, source of funds, sanctions screening), Documents sent, Funds received (by bank transfer only, after signing), Declined.</p>`
     },
   })
 

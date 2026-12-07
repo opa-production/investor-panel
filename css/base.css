@@ -1,49 +1,110 @@
 /*
- * Aip base: design tokens, reset and small utilities.
+ * Aip base: design tokens (light and dark), reset and small utilities.
  * Same language as corp.ardena.co.ke: Manrope, square edges, thin rules,
- * Ardena navy for structure, purple for emphasis, blue for actions.
+ * Ardena navy for structure, blue for actions.
+ *
+ * Every colour in the other stylesheets is a token from here, so dark mode
+ * is one block below. The theme is set on <html data-theme> by index.html.
  */
 :root {
-  --ink: #111111;
-  --charcoal: #1d1d1f;
-  --white: #ffffff;
-  --paper: #f7f7f8;
-  --purple: #2f2455;
-  --navy: #0d1630;
-  --navy-2: #16214a;
-  --blue: #007aff;
-  --blue-deep: #0060d1;
-  --blue-soft: #5aa9ff;
-  --green: #1f7a4d;
-  --amber: #a15c07;
-  --red: #c0291d;
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --sunken: #f3f3f5;
+  --text: #1d1d1f;
   --muted: rgba(29, 29, 31, .62);
   --faint: rgba(29, 29, 31, .42);
   --line: rgba(29, 29, 31, .12);
-  --strong: var(--charcoal);
+  --strong: #1d1d1f;
+  --hover: rgba(29, 29, 31, .035);
+  --track: rgba(29, 29, 31, .08);
+  --field: rgba(29, 29, 31, .2);
+  --field-hover: rgba(29, 29, 31, .45);
+  --invert: #111111;
+  --on-invert: #ffffff;
+  --topbar: rgba(247, 247, 248, .92);
+  --side-bg: #0d1630;
+  --accent: #2f2455;
+  --shadow: 0 22px 48px -22px rgba(13, 22, 48, .4);
+
+  /* Brand */
+  --purple: #2f2455;
+  --navy: #0d1630;
+  --blue: #007aff;
+  --blue-deep: #0060d1;
+  --blue-soft: #5aa9ff;
+
+  /* Status (always paired with a text label) */
+  --ok: #1f7a4d;
+  --warn: #a15c07;
+  --bad: #c0291d;
+
+  /* Chart series, fixed order. Validated for colour-vision deficiency on #ffffff. */
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --s4: #eda100;
+  --s5: #e87ba4;
+  --s6: #008300;
+
   --sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --side: 15.5rem;
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0f1f;
+  --surface: #111832;
+  --sunken: #0d1329;
+  --text: #e8eaf1;
+  --muted: rgba(232, 234, 241, .64);
+  --faint: rgba(232, 234, 241, .42);
+  --line: rgba(255, 255, 255, .09);
+  --strong: #e8eaf1;
+  --hover: rgba(255, 255, 255, .04);
+  --track: rgba(255, 255, 255, .09);
+  --field: rgba(255, 255, 255, .18);
+  --field-hover: rgba(255, 255, 255, .4);
+  --invert: #e8eaf1;
+  --on-invert: #0a0f1f;
+  --topbar: rgba(10, 15, 31, .9);
+  --side-bg: #060a17;
+  --accent: #9d8df0;
+  --shadow: 0 22px 48px -18px rgba(0, 0, 0, .7);
+  --blue-deep: #2b8fff;
+  --ok: #3fb57a;
+  --warn: #e0a03a;
+  --bad: #ff6b5f;
+  /* Validated on the dark surface #111832. */
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --s4: #c98500;
+  --s5: #d55181;
+  --s6: #008300;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
-body { font-family: var(--sans); color: var(--charcoal); background: var(--paper); -webkit-font-smoothing: antialiased; font-size: 15px; }
+body { font-family: var(--sans); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; font-size: 15px; transition: background-color .25s var(--ease), color .25s var(--ease); }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-::selection { background: var(--ink); color: var(--white); }
+::selection { background: var(--invert); color: var(--on-invert); }
 [hidden] { display: none !important; }
 
 /* Mock banner */
-.mock { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: .75rem; text-align: center; padding: .45rem 1rem; letter-spacing: .01em; }
-.mock strong { color: var(--white); font-weight: 600; }
+.mock { background: #000; color: rgba(255, 255, 255, .78); font-size: .75rem; text-align: center; padding: .45rem 1rem; letter-spacing: .01em; }
+.mock strong { color: #fff; font-weight: 600; }
 
 /* Utilities */
 .small { font-size: .78rem; color: var(--muted); line-height: 1.55; }
 .muted { color: var(--muted); }
 .mt-1 { margin-top: .5rem; } .mt-2 { margin-top: 1rem; } .mt-3 { margin-top: 1.5rem; } .mt-4 { margin-top: 2rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 1.05rem; height: 1.05rem; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }

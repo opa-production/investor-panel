@@ -14,7 +14,30 @@
   ui.tag = (s) => `<span class="tag ${TAGS[s] || ''}">${esc(s)}</span>`
   ui.bar = (v, max, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%"></i></div>`
 
-  ui.ph = (title, sub, actions = '') => `<header class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`
+  /*
+   * Page actions. The page title lives in the top bar, so a page passes its
+   * buttons here and they render beside the title. Returns '' so it can sit
+   * at the start of a render string.
+   */
+  ui.toolbar = (html = '') => { A.S.toolbar = html; return '' }
+
+  /* Line icons, no fills. */
+  const ICONS = {
+    bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    moon: '<path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+    menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  }
+  ui.icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`
+
+  /* "+16% on May" style change line for KPI tiles. */
+  ui.delta = (cur, prev, against = 'last month') => {
+    if (!prev) return ''
+    const ch = (cur - prev) / Math.abs(prev)
+    return `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(1)}%</span> on ${against}`
+  }
 
   ui.stats = (items) => `<div class="stats" style="--n:${items.length}">${items.map(([k, v, d]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`).join('')}</div>`
 

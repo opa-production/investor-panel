@@ -11,7 +11,7 @@ window.Aip = window.Aip || {}
   const A = window.Aip
   const D = A.D
 
-  A.S = { role: null, step: 'login', loginRole: 'investor', menu: false, docFilter: 'All', txFilter: 'All', thread: null, calMonth: D.today.slice(0, 7) }
+  A.S = { role: null, step: 'login', loginRole: 'investor', menu: false, docFilter: 'All', txFilter: 'All', thread: null, toolbar: '', notifsSeen: false, calMonth: D.today.slice(0, 7) }
   try { A.S.role = sessionStorage.getItem('aip-role') } catch (e) { /* storage blocked */ }
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

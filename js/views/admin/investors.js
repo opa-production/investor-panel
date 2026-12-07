@@ -4,13 +4,25 @@
   const D = A.D
   const { n, kes, esc, date } = A.f
   const { sum, round } = A.q
-  const { ph, panel, table, tag, drawer, closeDrawer, toast, formDrawer } = A.ui
+  const { stats, toolbar, panel, table, tag, drawer, closeDrawer, toast, formDrawer } = A.ui
 
   A.page('admin', 'investors', {
     title: 'Investors',
-    render: () => ph('Investors', 'Everyone on the register or holding an instrument, with their access to Aip.', '<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export register</button><button class="btn btn-primary" data-action="invite">Invite investor</button>') +
+    render: () => {
+      const total = sum(D.investors, (i) => sum(i.holdings, (h) => h.amount))
+      const types = ['Individual investor', 'Angel investor', 'Strategic investor']
+      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Exported to CSV">Export register</button><button class="btn btn-primary" data-action="invite">Invite investor</button>') +
+      stats([
+        ['Investors', String(D.investors.length), 'On the register or holding a note'],
+        ['Total invested', kes(total), 'Shares and notes'],
+        ['KYC verified', `${D.investors.filter((i) => i.kyc === 'Verified').length} of ${D.investors.length}`, 'Before funds are accepted'],
+        ['Active on Aip', `${D.investors.filter((i) => i.access === 'Active').length} of ${D.investors.length}`, 'Signed in at least once'],
+      ]) +
+      `<div class="grid g2">${A.insights.category(types.map((t, k) => ({ label: t, value: sum(D.investors.filter((i) => i.type === t), (i) => sum(i.holdings, (h) => h.amount)), slot: k + 1 })), 'Invested by investor type', 'Share of all money invested')}
+      ${A.insights.category(D.rounds.map((r, k) => ({ label: r.name, value: r.raised, slot: k + 1 })), 'Invested by round', 'Ordinary shares and convertible notes')}</div>` +
       panel(`${D.investors.length} investors`, table(['Name', 'Category', 'Country', '#Invested', '#Shares', 'KYC', 'Documents', 'Access'],
-        D.investors.map((i) => `<tr class="click" data-action="investor" data-id="${i.id}"><td><strong>${i.name}</strong><span class="sub">${i.email}</span></td><td>${i.type}</td><td>${i.country}</td><td class="num">${kes(sum(i.holdings, (h) => h.amount))}</td><td class="num">${n(sum(i.holdings, (h) => h.shares))}</td><td>${tag(i.kyc)}</td><td>${tag(i.agreements)}</td><td>${tag(i.access)}</td></tr>`))),
+        D.investors.map((i) => `<tr class="click" data-action="investor" data-id="${i.id}"><td><strong>${i.name}</strong><span class="sub">${i.email}</span></td><td>${i.type}</td><td>${i.country}</td><td class="num">${kes(sum(i.holdings, (h) => h.amount))}</td><td class="num">${n(sum(i.holdings, (h) => h.shares))}</td><td>${tag(i.kyc)}</td><td>${tag(i.agreements)}</td><td>${tag(i.access)}</td></tr>`)))
+    },
   })
 
   A.action('investor', (el, d) => {

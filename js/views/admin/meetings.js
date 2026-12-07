@@ -5,7 +5,18 @@
 
   A.page('admin', 'meetings', {
     title: 'Meetings and votes',
-    render: () => A.ui.ph('Meetings and votes', 'The company calendar: meetings, vote deadlines, reporting dates and filings. Schedule meetings and circulate written resolutions.') + A.shared.meetings(true),
+    render: () => {
+      const D = A.D
+      const r = D.resolutions.find((x) => x.status === 'Open')
+      const cast = r ? r.tally.for + r.tally.against + r.tally.abstain : 0
+      return A.ui.toolbar('<button class="btn btn-quiet" data-action="newMeeting">Schedule meeting</button><button class="btn btn-primary" data-action="newResolution">New resolution</button>') +
+        A.ui.stats([
+          ['Upcoming meetings', String(D.meetings.filter((m) => m.status === 'Scheduled').length), 'Next: ' + A.f.date(D.meetings.filter((m) => m.status === 'Scheduled').map((m) => m.date).sort()[0])],
+          ['Open resolutions', String(D.resolutions.filter((x) => x.status === 'Open').length), r ? 'Closes ' + A.f.date(r.deadline) : ''],
+          ['Votes cast', r ? `${cast} of ${cast + r.tally.pending}` : '-', 'On the open resolution'],
+          ['Filings this month', String(D.filings.filter((f) => f.status !== 'Done' && f.due.startsWith(A.S.calMonth)).length), 'Shown on the calendar'],
+        ]) + A.shared.meetings(true)
+    },
   })
 
   A.action('newMeeting', () => formDrawer('Schedule meeting', 'Notice periods for general meetings are set by the Companies Act, 2015 and the articles.', [

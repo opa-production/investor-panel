@@ -2,9 +2,15 @@
 
 A clickable mockup of one portal with two roles, investors and admins. All data is sample data. There is no backend, and nothing you do is saved after a reload.
 
+**Official address: https://aip.ardena.co.ke**
+
 ## Open it
 
 Double-click `index.html`. No install and no server are needed.
+
+## Deploy
+
+Aip is static files, so any static host works (Vercel, Netlify, Cloudflare Pages). Point the `aip` record on ardena.co.ke at the host and serve the repository root. Pages carry `noindex, nofollow`, so search engines will not list it.
 
 ## Sign in
 
@@ -21,12 +27,14 @@ css/
   layout.css               sign-in, sidebar, top bar, page heads, grids
   components.css           buttons, panels, tables, tags, forms, drawer, toast
   controls.css             custom dropdown, date picker, file picker, calendar
+  charts.css               chart marks, legends, tooltip
 js/
   data.js                  all sample data
   core/util.js             namespace, state, formatting, registries
   core/ui.js               panels, tables, fields, toast, drawer, form drawer
   core/controls.js         custom dropdown, date picker and month calendar
-  core/charts.js           cash chart, budget bars
+  core/charts.js           chart primitives: line, columns, parts, bars, sparkline, tooltip
+  shared/insights.js       ready-made charts built from the data, reused across pages
   shared/                  screens used by both roles (reporting, documents, meetings, messages)
   views/investor/*.js      one file per investor page
   views/admin/*.js         one file per admin page
@@ -43,7 +51,13 @@ Every file adds to one global object, `Aip`:
 - `Aip.action(name, fn)` handles clicks on any element with `data-action="name"`.
 - `Aip.onSubmit(name, fn)` handles forms with `data-form="name"`.
 - `Aip.ctl.select({ id, options, value })` and `Aip.ctl.date({ id, value })` render the custom dropdown and date picker. Read the value from the hidden input `#id`; point the label at `id-btn`.
+- `Aip.ui.toolbar(html)` puts a page's buttons in the top bar beside its title. Pages have no heading of their own; each starts with KPIs (`Aip.ui.stats`) or charts.
 - `Aip.refresh()` redraws the current page without scrolling.
+
+### Charts and themes
+
+- Charts use the series colours `--s1` to `--s6` in `css/base.css`. They were checked for colour-vision deficiency on both the light and dark surfaces; keep the order if you change them.
+- Light and dark mode are two token blocks in `css/base.css`. The moon and sun button in the top bar switches between them and remembers the choice; the first visit follows the device setting.
 
 ### Add a page
 

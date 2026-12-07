@@ -4,14 +4,22 @@
   const D = A.D
   const { n, kes, kesShort, pct, date } = A.f
   const { totalIssued, fullyDiluted } = A.q
-  const { ph, panel, table, tag, formDrawer } = A.ui
+  const { stats, toolbar, panel, table, tag, formDrawer } = A.ui
+  const { sum } = A.q
 
   A.page('admin', 'rounds', {
     title: 'Rounds and cap table',
     render() {
       const terms = (r) => (r.price ? `KSh ${r.price}/share, pre-money ${kesShort(r.preMoney)}` : `${r.discount} discount, cap ${r.cap}`)
       const r1 = D.investors.filter((i) => i.holdings.some((h) => h.round === 'r1'))
-      return ph('Rounds and cap table', 'Each round, its instrument and terms, and the resulting share capital.', '<button class="btn btn-quiet" data-action="toast" data-msg="Cap table exported">Export cap table</button><button class="btn btn-primary" data-action="newRound">New round</button>') +
+      return toolbar('<button class="btn btn-quiet" data-action="toast" data-msg="Cap table exported">Export cap table</button><button class="btn btn-primary" data-action="newRound">New round</button>') +
+        stats([
+          ['Raised to date', kesShort(sum(D.rounds, (r) => r.raised)), `${D.rounds.length} rounds`],
+          ['Issued shares', n(totalIssued()), 'Ordinary'],
+          ['Fully diluted', n(fullyDiluted()), 'Including the option pool'],
+          ['Last price per share', 'KSh ' + D.company.lastPricePerShare, D.rounds[0].name],
+        ]) +
+        `<div class="grid g2">${A.insights.capTable()}${A.insights.roundsProgress()}</div>` +
         panel('Rounds', table(['Round', 'Instrument', 'Opened', 'Closed', '#Target', '#Raised', 'Terms', 'Status'], D.rounds.map((r) => `<tr><td><strong>${r.name}</strong><span class="sub">${r.investors} investor${r.investors > 1 ? 's' : ''}</span></td><td>${r.instrument}</td><td>${date(r.opened)}</td><td>${date(r.closed)}</td><td class="num">${kes(r.target)}</td><td class="num">${kes(r.raised)}</td><td>${terms(r)}</td><td>${tag(r.status)}</td></tr>`))) +
         `<div class="grid g2">
           ${panel('Share capital', table(['Holder group', 'Class', '#Shares', '#Issued', '#Fully diluted'], [

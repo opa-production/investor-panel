@@ -2,12 +2,19 @@
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { ph, panel, field, input, textarea, drawer, closeDrawer, toast, formDrawer } = A.ui
+  const { stats, toolbar, panel, field, input, textarea, drawer, closeDrawer, toast, formDrawer } = A.ui
 
   A.page('admin', 'metrics', {
     title: 'Metrics',
-    render: () => ph('Metrics', 'Each metric has a fixed definition. Investors only see figures marked verified, after the Finance role has checked the source.', '<button class="btn btn-primary" data-action="addMetric">Add month</button>') +
-      panel('June 2027', A.shared.metricsTable(true), { sub: 'Select a row to edit, attach the source or verify it.' }),
+    render: () => toolbar('<button class="btn btn-primary" data-action="addMetric">Add month</button>') +
+      stats([
+        ['Verified', `${D.metrics.filter((m) => m.status === 'Verified').length} of ${D.metrics.length}`, 'Visible to investors'],
+        ['Drafts', String(D.metrics.filter((m) => m.status === 'Draft').length), 'Hidden until verified'],
+        ['Period', 'June 2027', 'Next: July, due 5 August'],
+        ['Completed bookings', A.f.n(D.metricSeries.bookings[5]), A.ui.delta(D.metricSeries.bookings[5], D.metricSeries.bookings[4], 'May')],
+      ]) +
+      `<div class="grid g2">${A.insights.bookings()}${A.insights.activeVehicles()}</div>` +
+      panel('June 2027', A.shared.metricsTable(true), { sub: 'Select a row to edit, attach the source or verify it. Only verified figures reach investors.' }),
   })
 
   A.action('metric', (el, d) => {

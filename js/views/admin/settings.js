@@ -2,7 +2,7 @@
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { ph, panel, field, textarea } = A.ui
+  const { stats, panel, field, textarea } = A.ui
 
   const SECURITY = [
     ['Require two-step sign-in for investors', 'Recommended. Investors hold sensitive documents.', true],
@@ -13,7 +13,12 @@
 
   A.page('admin', 'settings', {
     title: 'Portal settings',
-    render: () => ph('Portal settings', 'Security and reporting defaults for the whole of Aip.') +
+    render: () => stats([
+        ['Security controls on', `${SECURITY.filter((x) => x[2]).length} of ${SECURITY.length}`, 'Applied to every investor'],
+        ['Session timeout', '30 minutes', 'Idle sign-out'],
+        ['Update cadence', 'Monthly', 'Next due ' + A.f.date(D.company.nextUpdate)],
+        ['Portal address', 'aip.ardena.co.ke', 'Invitation links use this'],
+      ]) +
       `<div class="grid g2">
         ${panel('Security', SECURITY.map(([t, s, on]) => `<div class="toggle"><div>${t}<div class="s">${s}</div></div><label class="switch"><input type="checkbox" ${on ? 'checked' : ''} aria-label="${t}" data-change="settingToggled" data-label="${t}" /><span></span></label></div>`).join(''))}
         ${panel('Reporting', `<form class="form" onsubmit="return false">

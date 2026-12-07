@@ -24,10 +24,16 @@
   sh.updateDetail = (id, admin) => {
     const u = D.updates.find((x) => x.id === id)
     if (!u) return '<p class="empty">Update not found.</p>'
-    return `<p><a class="link" href="${A.base()}updates">Back to updates</a></p>
-      <article class="article mt-3"><p class="meta">${u.period} &middot; ${u.author} &middot; ${date(u.date)}${admin ? ' &middot; ' + u.audience : ''}</p><h1>${u.title}</h1><p class="mt-2" style="font-size:1.05rem">${u.summary}</p>
-      ${u.sections.map(([h, b]) => `<h2>${h}</h2>${b}`).join('') || '<p class="empty">No content yet.</p>'}
-      ${admin ? '' : `<div class="mt-4"><button class="btn btn-line" data-action="ask" data-title="${u.title}">Ask a question about this update</button></div>`}</article>`
+    const [who, role] = u.author.split(', ')
+    A.ui.toolbar(`<a class="btn btn-quiet" href="${A.base()}updates">${A.ui.icon('back')} All updates</a>` +
+      (admin ? '' : `<button class="btn btn-line" data-action="ask" data-title="${u.title}">Ask a question</button>`))
+    return A.ui.stats([
+      ['Period', u.period, u.audience],
+      [u.status === 'Published' ? 'Published' : 'Scheduled', date(u.date), u.status],
+      ['Written by', who, role || ''],
+      admin ? ['Read by', `${u.reads} of ${D.investors.length}`, 'Investors who opened it'] : ['Sections', String(u.sections.length), 'Standard structure'],
+    ]) + `<section class="panel"><article class="article panel-body"><h1>${u.title}</h1><p class="mt-2" style="font-size:1.05rem">${u.summary}</p>
+      ${u.sections.map(([h, b]) => `<h2>${h}</h2>${b}`).join('') || '<p class="empty">No content yet.</p>'}</article></section>`
   }
 
   sh.financialsTable = () => table(['Period', '#Revenue', '#Gross booking value', '#Costs', '#Net result', '#Cash at end', 'Status'],

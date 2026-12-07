@@ -2,13 +2,21 @@
 ;(() => {
   const A = window.Aip
   const D = A.D
-  const { ph, panel, formDrawer } = A.ui
+  const { stats, toolbar, panel, delta, formDrawer } = A.ui
+  const { kes, kesShort } = A.f
+  const [q2, q1] = D.financials
 
   A.page('admin', 'financials', {
     title: 'Financials',
-    render: () => ph('Financials', 'Quarterly management accounts and audited annual statements shared with investors.', '<button class="btn btn-primary" data-action="upload">Upload statements</button>') +
-      panel('Cash, revenue and spend', A.charts.cash(), { sub: 'Monthly, from accounting' }) +
-      panel('Periods', A.shared.financialsTable()),
+    render: () => toolbar('<button class="btn btn-primary" data-action="upload">Upload statements</button>') +
+      stats([
+        ['Revenue, Q2 2027', kesShort(q2.revenue), delta(q2.revenue, q1.revenue, 'Q1')],
+        ['Net result, Q2 2027', kes(q2.net), 'Loss narrowed from ' + kes(-q1.net)],
+        ['Cash at 30 June', kesShort(q2.cashEnd), 'From accounting'],
+        ['Monthly spend', kesShort(D.company.monthlyBurn), 'June 2027'],
+      ]) +
+      `<div class="grid g2">${A.insights.quarters()}${A.insights.cash()}</div>` +
+      panel('Periods', A.shared.financialsTable(), { sub: 'Shared with investors once uploaded' }),
   })
 
   /* Used by Financials and Documents. */
