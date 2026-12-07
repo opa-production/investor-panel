@@ -40,6 +40,8 @@
     adminMetrics: (m) => ({ ...m, series: Object.fromEntries(Object.entries(m.series || {}).map(([k, v]) => [k, v.map((p) => ({ ...p, value: mv(k, p.value) }))])) }),
     capTable: (t) => ({ ...t, rows: (t.rows || []).map((r) => ({ ...r, pct: pc(r.pct), pct_fully_diluted: pc(r.pct_fully_diluted) })) }),
     metricValue: mv,
+    /* Company register: nominal value to KSh; shareholding percentages kept as 0-100 for the forms. */
+    register: (r) => ({ ...r, company: { ...r.company, nominal_value: c(r.company.nominal_value) } }),
   }
 
   /* Cash history for the admin chart, from /admin/financials (newest first). */
@@ -182,6 +184,7 @@
       D.thread = pick && D.threads ? await api.get(`/aip/admin/threads/${encodeURIComponent(pick)}`, soft) : null
     },
     async team() { D.team = items(await api.get('/aip/admin/team')) },
+    async company() { D.register = ad.register(await api.get('/aip/admin/company')) },
     async audit() {
       const a = await api.get('/aip/admin/audit?page_size=100', soft)
       D.audit = a === null ? null : items(a)

@@ -89,7 +89,7 @@ Every file adds to one global object, `Aip`:
 
 **Investor:** Overview, My holding, Documents, Updates, Company metrics, Use of funds, Financials, Meetings and votes (calendar included), Messages, Profile and security.
 
-**Admin:** Dashboard, Enquiry pipeline, Investors, Rounds and cap table, KYC and filings, Updates (with composer), Metrics (draft to verified), Use of funds, Financials, Documents, Meetings and votes (calendar included), Messages, Team and roles, Audit log, Portal settings.
+**Admin:** Dashboard, Enquiry pipeline, Investors, Company register (BRS and BOF1), Rounds and cap table, KYC and filings, Updates (with composer), Metrics (draft to verified), Use of funds, Financials, Documents, Meetings and votes (calendar included), Messages, Team and roles, Audit log, Portal settings.
 
 ## Before going live
 

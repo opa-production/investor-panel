@@ -64,6 +64,7 @@ window.Aip.D = {
     ['partners', 'Vehicle partners', 'Active hosts plus business accounts.'],
     ['markets', 'Markets served', 'Cities with at least one completed booking in the month.'],
   ],
+  register: { company: {}, shareholders: [], summary: {} },
   roles: [
     { role: 'owner', from: 'super_admin, general_admin', can: 'Everything, including access overrides, cap table changes and publishing.' },
     { role: 'investor_relations', from: 'manager', can: 'Pipeline, investors, updates, messages, meetings and votes. Cannot change the cap table.' },

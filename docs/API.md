@@ -136,6 +136,21 @@ Every route below takes the investor from the token. None accepts an `investor_i
 | GET | `/aip/admin/cap-table` | admin | `{total_issued, fully_diluted, rows: [{name, kind, shares, pct}]}` |
 | GET | `/aip/admin/cap-table.csv` | owner | |
 
+### Company register
+
+The company's BRS details, the shareholders registered at incorporation, directors and BOF1 beneficial owners. A shareholder linked to an Aip investor account (`investor_id`) sees these shares in their holding and votes with them.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/aip/admin/company` | admin | `{company: {company_name, registration_number, incorporated_on, registered_office, kra_pin, nominal_value, authorised_shares, registered_shares, cr12_date, bof1_filed_on}, shareholders: [...], summary: {registered_shares, on_register, difference, esop_pool, total_issued, fully_diluted, directors, beneficial_owners, bo_threshold_pct}}`. ID numbers, contact details and KRA PINs only for Owner and Investor relations. |
+| PUT | `/aip/admin/company` | owner | Any of the company fields. `nominal_value` in cents. Returns the register. |
+| POST | `/aip/admin/shareholders` | owner | `{name, kind: founder\|investor\|esop_pool, shares}` or `{..., pct}` (percentage of `registered_shares`), plus `holder_type, share_class, certificate_no, registered_on, is_director, email, phone, id_number, kra_pin, nationality, address, bo_shares_pct, bo_voting_pct, bo_appoints_directors, bo_significant_influence, investor_id, note`. Returns the register. |
+| PATCH | `/aip/admin/shareholders/{id}` | owner | Same fields. Returns the register. |
+| DELETE | `/aip/admin/shareholders/{id}` | owner | Returns the register. |
+| POST | `/aip/admin/shareholders/{id}/invite` | owner | Links the Aip account with the shareholder's email, or creates one and sends the invitation. 409 for an Ardena admin email. Returns the register and `action: linked\|invited`. |
+
+A beneficial owner holds 10% or more of the shares or votes (BOF1 percentages default to the shareholding), can appoint or remove a director, or has significant influence.
+
 ### KYC and filings
 | Method | Path | Access | Notes |
 |---|---|---|---|
@@ -240,6 +255,7 @@ Every route below takes the investor from the token. None accepts an `investor_i
 | Admin dashboard | `admin/dashboard` |
 | Enquiry pipeline | `admin/enquiries` |
 | Investors | `admin/investors`, `admin/investors/charts`, `admin/change-requests` |
+| Company register | `admin/company`, `admin/shareholders` |
 | Rounds and cap table | `admin/rounds`, `admin/cap-table` |
 | KYC and filings | `admin/kyc`, `admin/filings` |
 | Updates (admin) | `admin/updates` and its actions |

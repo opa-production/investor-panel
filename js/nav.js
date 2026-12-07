@@ -20,6 +20,7 @@
       ['Investors', [
         ['pipeline', 'Enquiry pipeline', 'enquiries', 'pipeline.view'],
         ['investors', 'Investors', null, 'investors.view'],
+        ['company', 'Company register', null, 'captable.view'],
         ['rounds', 'Rounds and cap table', null, 'rounds.view'],
         ['compliance', 'KYC and filings', 'kyc', 'filings.view'],
       ]],
